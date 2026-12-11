@@ -1,0 +1,68 @@
+통과28: 개인정보처리방침 + 폰 홈화면 앱 설치(PWA) 5분 세팅
+
+이 2가지만 GitHub(ilose1441/tonggwa28)에 올려두면 ① 플레이스토어 필수 심사 서류 URL 확보와 ② 스마트폰 홈 화면에 주소창 없는 진짜 앱처럼 설치가 모두 완료됩니다.
+
+1단계: privacy.html 올리기 (1분)
+
+방금 생성된 privacy.html 코드에서 맨 아래쪽 본인이메일@gmail.com 부분만 실제 연락 가능한 본인 이메일로 바꾼 뒤 저장합니다.
+
+GitHub ilose1441/tonggwa28 메인 화면(index.html이 있는 곳)에서 Add file → Upload files → privacy.html 업로드 → Commit changes!
+
+1분 뒤 아래 주소로 접속해 페이지가 깔끔하게 뜨면 성공입니다. (추후 구글 플레이 콘솔에 이 주소를 그대로 넣습니다.)
+
+https://ilose1441.github.io/tonggwa28/privacy.html
+
+2단계: manifest.json 생성하기 (1분)
+
+안드로이드/아이폰 크롬·사파리가 우리 사이트를 "설치 가능한 진짜 앱"으로 인식하게 만드는 신분증 파일입니다.
+
+GitHub ilose1441/tonggwa28 메인 화면에서 Add file → Create new file 클릭
+
+파일 이름 칸(Name your file...)에 정확히 manifest.json 입력
+
+아래 코드를 그대로 복사해서 붙여넣고 우측 상단 Commit changes... 클릭!
+
+{
+  "name": "통과28 - 2028 수능 통합과학",
+  "short_name": "통과28",
+  "description": "2028학년도 수능 통합과학 개념·실전·일일 퀴즈 앱",
+  "start_url": "/tonggwa28/",
+  "scope": "/tonggwa28/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "chars/newton_default.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+
+
+(※ 나중에 전용 앱 아이콘 icon-512.png를 만들면 src만 그 파일명으로 바꾸면 됩니다! 일단 지금 올려둔 뉴턴 이미지가 홈 화면 아이콘으로 자동 적용됩니다.)
+
+3단계: index.html에 PWA 연결 4줄 추가하기 (1분)
+
+GitHub에서 index.html 클릭 → 우측 상단 연필 아이콘(Edit this file) 클릭
+
+<title>통과28 - 2028 수능 통합과학 퀴즈</title> 바로 아랫줄에 아래 4줄을 복사해 붙여넣은 뒤 Commit changes... 클릭!
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+
+4단계: 내 폰 홈 화면에 진짜 앱처럼 설치해 보기!
+
+1~2분 뒤 스마트폰으로 https://ilose1441.github.io/tonggwa28/에 접속합니다.
+
+갤럭시(안드로이드 크롬): 우측 상단 ⋮ 메뉴 → 홈 화면에 추가 → 설치
+
+아이폰(사파리): 하단 공유 버튼(□↑) → 홈 화면에 추가 → 추가
+
+이제 홈 화면의 통과28 아이콘을 누르면 브라우저 주소창 없이 화면 꽉 차게 실행됩니다!
