@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>통과28 - 1차 완성 앱 (v1.0)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    .font-exam { font-family: 'Noto Serif KR', Georgia, serif; }
+    .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+    /* 클래시 로얄식 톡! 띄용 탄성 */
+    @keyframes popBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.92); }
+      72% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    .cr-pop { animation: popBounce 0.16s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    /* 천천히 자연스럽게 위아래로 숨쉬는 로비 모션 */
+    @keyframes gentleBreath {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-6px) scaleY(1.015); }
+    }
+    .anim-gentle-breath {
+      transform-origin: bottom center;
+      animation: gentleBreath 3.8s ease-in-out infinite;
+    }
+
+    /* 인게임 펫 미세 부유 */
+    @keyframes petBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .anim-pet-bob { animation: petBob 3.2s ease-in-out infinite; }
+
+    /* 레이저 프레임(7341.png) 화면 전체가 아닌 적절한 범위까지만 부드럽게 표시 */
+    .laser-scope-mask {
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 14%, #000 26%, #000 74%, rgba(0,0,0,0.85) 86%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.85) 14%, #000 26%, #000 74%, rgba(0,0,0,0.85) 86%, transparent 100%);
+    }
+
+    /* 돌 던지기 반동 & 화면 흔들림 (이스터에그) */
+    @keyframes throwRecoil {
+      0% { transform: scale(1) rotate(0deg); }
+      28% { transform: scale(1.03, 0.96) rotate(-4deg) translate(-4px, 3px); }
+      60% { transform: scale(0.98, 1.05) rotate(3deg) translate(6px, -5px); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .anim-throw-recoil { animation: throwRecoil 0.4s ease-out forwards !important; }
+
+    @keyframes rockFly {
+      0% { opacity: 1; transform: translate(-50px, -45px) scale(0.3) rotate(0deg); }
+      85% { opacity: 1; transform: translate(0px, -6px) scale(4.2) rotate(360deg); }
+      100% { opacity: 0; transform: translate(0px, 10px) scale(5.0) rotate(420deg); }
+    }
+    .anim-rock-fly { animation: rockFly 0.44s cubic-bezier(0.45, 0.05, 0.85, 0.35) forwards; }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, -4px); }
+      40% { transform: translate(6px, 4px); }
+      60% { transform: translate(-4px, 4px); }
+      80% { transform: translate(4px, -3px); }
+    }
+    .anim-screen-shake { animation: screenShake 0.3s ease-out; }
+
+    /* 중앙 모달 팝업 */
+    @keyframes modalCenterPop {
+      0% { opacity: 0; transform: scale(0.93); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .modal-center-pop { animation: modalCenterPop 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* 실시간 스와이프 트랙 */
+    .hub-track-smooth { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* 기본 로비 보라색 퀼팅 톤 폴백 (7348.png 미장착 시에도 동일한 분위기 유지) */
+    .lobby-purple-fallback {
+      background-color: #5b3b96;
+      background-image:
+        radial-gradient(circle at 50% 10%, rgba(216, 180, 254, 0.45), transparent 55%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 28px),
+        repeating-linear-gradient(-45deg, rgba(15,23,42,0.12) 0px, rgba(15,23,42,0.12) 1px, transparent 1px, transparent 28px),
+        linear-gradient(180deg, #2e1065 0%, #6d28d9 22%, #7c3aed 58%, #3b0764 100%);
+    }
+
+    /* 스킨별 인게임 퀴즈 테마 */
+    .quiz-theme-default { background: #f8fafc; }
+    .quiz-theme-theologian { background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 24%, #ffffff 100%); }
+    .quiz-theme-divine { background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 26%, #ffffff 100%); }
+    .quiz-theme-wegener { background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 24%, #ffffff 100%); }
+    .quiz-theme-astronomer { background: linear-gradient(180deg, #ecfeff 0%, #cffafe 26%, #ffffff 100%); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-950 h-[100dvh] w-full flex items-center justify-center sm:p-4 select-none overflow-hidden">
+
+  <!-- 앱 전체 스마트폰 프레임 -->
+  <div id="app-shell" class="relative w-full sm:max-w-[430px] h-full sm:h-[852px] sm:max-h-[96dvh] bg-slate-50 sm:rounded-[38px] sm:border-[8px] sm:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+
+    <!-- =================================================================== -->
+    <!-- 1. 상단 바 (상점/스킨 화면 진입 시 숨김) -->
+    <!-- =================================================================== -->
+    <header id="main-header" class="bg-slate-950/90 backdrop-blur-md border-b border-purple-400/20 px-3 py-2 shrink-0 z-30">
+      <div class="flex items-center justify-between gap-2">
+        <!-- 좌측: 수험표 버튼 -->
+        <button data-cr="true" id="btn-open-ticket" class="flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/15 text-white px-2.5 py-1.5 rounded-2xl shadow-xs cursor-pointer min-w-0">
+          <span id="ui-grade-badge" class="px-2 py-0.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shrink-0">낮6</span>
+          <div class="flex flex-col text-left leading-tight min-w-0">
+            <span class="text-[9px] font-bold text-purple-200 flex items-center gap-1">
+              <span>원점수</span>
+              <span id="ui-ticket-daechi-dot" class="hidden px-1 rounded bg-indigo-500 text-white text-[8px] font-black">대치</span>
+            </span>
+            <span id="ui-raw-score" class="text-xs font-black text-white tabular-nums">300점</span>
+          </div>
+        </button>
+
+        <!-- 우측: 에셋·DB 빠른 장착 + 랭킹 + 표점 + 메뉴 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button data-cr="true" id="btn-open-assets-top" title="이미지 · questions.json 장착" class="relative w-9 h-9 rounded-xl bg-purple-500/25 border border-purple-300/40 text-purple-100 flex items-center justify-center cursor-pointer text-sm">
+            <span>📦</span>
+            <span id="ui-asset-dot" class="w-2 h-2 rounded-full bg-amber-400 absolute -top-0.5 -right-0.5"></span>
+          </button>
+
+          <button data-cr="true" id="btn-open-ranking" title="전체 랭킹" class="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-300 flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+            </svg>
+          </button>
+
+          <button data-cr="true" id="btn-open-shop-top" class="flex items-center gap-1.5 bg-indigo-500 text-white px-2.5 py-2 rounded-xl shadow-xs cursor-pointer">
+            <span class="text-[10px] font-bold text-indigo-100">표점</span>
+            <span id="ui-pyojeom" class="text-xs font-black tabular-nums">60</span>
+          </button>
+
+          <button data-cr="true" id="btn-open-settings" title="메뉴 및 설정" class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- 2. 메인 화면 컨테이너 -->
+    <!-- =================================================================== -->
+    <main class="flex-1 relative overflow-hidden flex flex-col min-h-0">
+
+      <!-- [VIEW 1: HUB] 이과(좌) ↔ 문제 풀이(중) ↔ 문과(우) -->
+      <section id="view-hub" class="flex-1 flex flex-col overflow-hidden min-h-0">
+        <div id="hub-swipe-area" class="flex-1 relative overflow-hidden min-h-0">
+          <div id="hub-track" class="flex w-full h-full hub-track-smooth will-change-transform">
+
+            <!-- ========== [TAB 0: 이과 학자 도감] ========== -->
+            <div id="tab-science" class="w-full h-full shrink-0 flex flex-col p-3.5 overflow-hidden bg-slate-50 gap-2.5">
+              <div id="sci-hero-box" class="flex-[1.08] min-h-0 rounded-2xl border-2 border-slate-200 bg-gradient-to-b from-slate-800 via-slate-900 to-black relative overflow-hidden flex flex-col items-center justify-center p-4 shadow-sm">
+                <span id="sci-hero-field" class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold text-amber-200 z-10">물리학 · 수학</span>
+                <button data-cr="true" id="btn-sci-to-skins" class="absolute top-3 right-3 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black shadow-xs cursor-pointer z-10">스킨 상점</button>
+                <img id="sci-hero-img" src="" alt="" class="hidden max-h-[72%] w-auto object-contain pixelated drop-shadow-lg mb-1" />
+                <div id="sci-hero-symbol" class="text-7xl drop-shadow-lg mb-2">🍎</div>
+                <div id="sci-hero-name" class="text-base font-black text-white">아이작 뉴턴</div>
+                <div id="sci-hero-sub" class="text-[11px] text-slate-300 mt-0.5">과학자 이미지</div>
+              </div>
+
+              <div class="flex items-center justify-between shrink-0 px-0.5">
+                <span id="sci-panel-label" class="text-[11px] font-extrabold text-slate-500">학자 선택 · 클릭 시 하단 [서사] 표시</span>
+                <div class="flex items-center gap-1.5">
+                  <button data-cr="true" id="btn-sci-mode-list" title="학자보기" class="w-9 h-8 rounded-xl border-2 border-slate-900 bg-slate-900 text-amber-300 flex items-center justify-center cursor-pointer">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                  </button>
+                  <button data-cr="true" id="btn-sci-mode-story" title="설명보기" class="w-9 h-8 rounded-xl border-2 border-slate-200 bg-white text-slate-600 flex items-center justify-center cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" /></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div id="sci-bottom-area" class="flex-1 min-h-0 flex flex-col overflow-hidden"></div>
+            </div>
+
+            <!-- ========== [TAB 1: 문제 풀이 메인 로비 (보라 천사 퀼팅 배경 지원)] ========== -->
+            <div id="tab-home" class="w-full h-full shrink-0 relative flex flex-col justify-between px-3 pt-2 pb-2.5 overflow-hidden lobby-purple-fallback">
+              <!-- 업로드된 로비 배경 이미지(7348.png) -->
+              <img id="lobby-bg-img" src="" alt="" class="hidden pointer-events-none absolute inset-0 w-full h-full object-cover object-top z-0" />
+              <!-- 하단 버튼 가독성 확보용 은은한 그라데이션 -->
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent z-0"></div>
+
+              <!-- 상~중단: 좌 4버튼 + 중앙 캐릭터 + 우 4버튼 -->
+              <div class="relative z-10 flex-1 flex items-start justify-between gap-1 min-h-0">
+
+                <!-- 좌측 4버튼 -->
+                <div class="flex flex-col justify-start gap-2 w-[70px] shrink-0 pt-1">
+                  <button data-cr="true" id="btn-mode-daily" class="bg-white/92 backdrop-blur border border-amber-200/80 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer">
+                    <span class="text-base leading-none">📅</span>
+                    <span class="text-[10px] font-extrabold text-slate-900">일일문제</span>
+                    <span class="text-[8px] font-bold text-amber-600">+100표점</span>
+                  </button>
+
+                  <button data-cr="true" id="btn-open-puzzle" class="bg-white/92 backdrop-blur border border-violet-200/80 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer">
+                    <span class="text-base leading-none">🧩</span>
+                    <span class="text-[10px] font-extrabold text-slate-900">퍼즐</span>
+                    <span id="ui-puzzle-count" class="text-[8px] font-bold text-violet-600">0조각</span>
+                  </button>
+
+                  <button data-cr="true" id="btn-pi-supply" class="bg-white/92 backdrop-blur border border-indigo-200/80 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer">
+                    <span class="text-base leading-none">🎬</span>
+                    <span class="text-[10px] font-extrabold text-slate-900">광고</span>
+                    <span id="ui-pi-short" class="text-[8px] font-bold text-indigo-600">+30 (0/4)</span>
+                  </button>
+
+                  <button data-cr="true" id="btn-scholars-trial" class="bg-slate-950/90 border border-amber-400/50 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer">
+                    <span class="text-base leading-none">⚡</span>
+                    <span class="text-[10px] font-extrabold text-amber-300 leading-tight text-center">학자들의<br/>시련</span>
+                  </button>
+                </div>
+
+                <!-- 중앙 거대 캐릭터 영역 (천천히 자연스러운 숨쉬기 + 3연타 돌던지기 + 스킨 탭) -->
+                <div class="flex-1 h-full flex flex-col items-center justify-between min-w-0 relative pb-1">
+                  <!-- 대사 말풍선 -->
+                  <div id="ui-char-bubble" class="z-10 bg-white/95 backdrop-blur border border-purple-200 rounded-2xl px-2.5 py-1.5 text-[10px] font-extrabold text-slate-800 shadow-md text-center max-w-[205px] leading-snug mt-1">
+                    "사과는 떨어지는데, 네 원점수도 떨어지는 건 아니겠지?"
+                  </div>
+
+                  <!-- 캐릭터 스테이지 -->
+                  <div id="lobby-char-stage" class="relative flex-1 w-full flex items-end justify-center cursor-pointer min-h-0 overflow-hidden pb-1">
+                    <div class="absolute bottom-1 w-32 h-4 rounded-full bg-black/35 blur-md pointer-events-none"></div>
+
+                    <div id="lobby-char-anim-wrap" class="anim-gentle-breath relative flex items-end justify-center h-full max-h-[340px] w-full max-w-[245px]">
+                      <!-- 실제 장착된 하이비트 도트 이미지 -->
+                      <img id="ui-char-img" src="" alt="로비 캐릭터" class="hidden max-h-full max-w-full w-auto h-auto object-contain pixelated drop-shadow-[0_10px_16px_rgba(15,23,42,0.55)] pointer-events-none" />
+
+                      <!-- 이미지 미장착 시 실루엣 폴백 -->
+                      <div id="ui-char-fallback" class="relative flex items-center justify-center h-full w-full pointer-events-none">
+                        <svg id="ui-char-silhouette" viewBox="0 0 220 270" class="w-[195px] h-[250px] max-h-full max-w-full text-slate-950/90 drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)]">
+                          <path d="M110 18 C90 18 77 32 75 50 C66 57 62 72 68 85 C73 87 79 84 84 80 L84 91 L52 104 C41 109 36 123 39 140 L47 188 L59 256 L87 256 L95 198 L124 190 L152 256 L180 248 L161 174 C157 159 147 150 132 148 L136 104 L136 80 C141 84 147 87 152 85 C158 72 154 57 145 50 C143 32 130 18 110 18 Z" fill="currentColor"/>
+                        </svg>
+                        <div id="ui-char-qmark" class="absolute inset-0 flex items-center justify-center text-7xl font-black text-amber-400 drop-shadow-[0_4px_12px_rgba(0,0,0,0.7)] pb-4">?</div>
+                      </div>
+                    </div>
+
+                    <!-- 날아오는 픽셀 돌멩이 (이스터에그) -->
+                    <div id="lobby-flying-rock" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center z-30">
+                      <svg viewBox="0 0 32 32" class="w-16 h-16 pixelated drop-shadow-xl">
+                        <rect x="10" y="4" width="12" height="4" fill="#a8a29e"/><rect x="6" y="8" width="20" height="4" fill="#78716c"/>
+                        <rect x="4" y="12" width="24" height="8" fill="#57534e"/><rect x="6" y="20" width="20" height="4" fill="#44403c"/>
+                        <rect x="10" y="24" width="12" height="4" fill="#292524"/><rect x="10" y="8" width="6" height="4" fill="#d6d3d1"/>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- 하단 캐릭터 이름 + 스킨 변경 미니 버튼 -->
+                  <button data-cr="true" id="btn-open-skin-select" class="z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/85 border border-purple-300/40 text-white shadow-md cursor-pointer">
+                    <span id="ui-char-name" class="text-[10px] font-black">기본 뉴턴</span>
+                    <span class="text-[9px] font-bold text-amber-300">스킨 ▾</span>
+                  </button>
+                </div>
+
+                <!-- 우측 4버튼 (오답노트 → 복습노트 전면 교체!) -->
+                <div class="flex flex-col justify-start gap-2 w-[70px] shrink-0 pt-1">
+                  <button data-cr="true" id="btn-attendance" class="bg-white/92 backdrop-blur border border-emerald-200/80 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer relative">
+                    <span id="ui-attend-dot" class="w-2 h-2 rounded-full bg-rose-500 absolute top-1.5 right-1.5"></span>
+                    <span class="text-base leading-none">✅</span>
+                    <span class="text-[10px] font-extrabold text-slate-900">출석체크</span>
+                    <span class="text-[8px] font-bold text-emerald-600">+50~150</span>
+                  </button>
+
+                  <button data-cr="true" id="btn-daily-quest" class="bg-white/92 backdrop-blur border border-sky-200/80 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer">
+                    <span class="text-base leading-none">📋</span>
+                    <span class="text-[10px] font-extrabold text-slate-900">일일퀘스트</span>
+                    <span class="text-[8px] font-bold text-sky-600">진행 중</span>
+                  </button>
+
+                  <button data-cr="true" id="btn-main-quest" class="bg-white/92 backdrop-blur border border-amber-200/80 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer">
+                    <span class="text-base leading-none">🎯</span>
+                    <span class="text-[10px] font-extrabold text-slate-900">메인퀘스트</span>
+                    <span class="text-[8px] font-bold text-amber-600">승급 목표</span>
+                  </button>
+
+                  <button data-cr="true" id="btn-open-review" class="bg-white/92 backdrop-blur border border-rose-200/80 rounded-2xl py-2 px-1 shadow-md flex flex-col items-center gap-0.5 cursor-pointer">
+                    <span class="text-base leading-none">📖</span>
+                    <span class="text-[10px] font-extrabold text-slate-900">복습노트</span>
+                    <span id="ui-review-count" class="text-[8px] font-bold text-rose-600">0문항</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 하단 메인 2버튼 + TIP 바 -->
+              <div class="relative z-10 space-y-2 pt-1 shrink-0">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button data-cr="true" id="btn-mode-concept" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl py-3.5 px-3 shadow-lg border-b-4 border-emerald-800 flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-base font-black tracking-wide">개념형</span>
+                    <span id="ui-concept-badge" class="text-[10px] text-emerald-100 font-semibold mt-0.5">워밍업 · Comment</span>
+                  </button>
+
+                  <button data-cr="true" id="btn-mode-rank" class="bg-slate-950 hover:bg-slate-900 text-white rounded-2xl py-3.5 px-3 shadow-lg border-b-4 border-black flex flex-col items-center justify-center cursor-pointer">
+                    <span class="text-base font-black tracking-wide text-amber-300">실전형</span>
+                    <span id="ui-rank-badge" class="text-[10px] text-slate-300 font-semibold mt-0.5">3문항 랭크 · 28수능</span>
+                  </button>
+                </div>
+
+                <button data-cr="true" id="btn-tip-bar" class="w-full bg-white/92 backdrop-blur border border-amber-300/70 rounded-2xl px-3 py-2 text-left flex items-start gap-2 cursor-pointer shadow-sm">
+                  <span class="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-black shrink-0 mt-0.5">TIP</span>
+                  <p id="ui-tip-text" class="text-[11px] text-slate-800 font-bold leading-snug"></p>
+                </button>
+              </div>
+            </div>
+
+            <!-- ========== [TAB 2: 문과 학자 도감] ========== -->
+            <div id="tab-humanities" class="w-full h-full shrink-0 flex flex-col p-3.5 overflow-hidden bg-stone-50 gap-2.5">
+              <div id="hum-hero-box" class="flex-[1.08] min-h-0 rounded-2xl border-2 border-stone-200 bg-gradient-to-b from-stone-800 via-stone-900 to-black relative overflow-hidden flex flex-col items-center justify-center p-4 shadow-sm">
+                <span id="hum-hero-field" class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold text-amber-200">정치철학 · 현실주의</span>
+                <span class="absolute top-3 right-3 px-2 py-1 rounded-xl bg-white/10 text-stone-300 text-[10px] font-bold">통사 예정</span>
+                <div id="hum-hero-symbol" class="text-7xl drop-shadow-lg mb-2">👑</div>
+                <div id="hum-hero-name" class="text-base font-black text-white">니콜로 마키아벨리</div>
+                <div id="hum-hero-sub" class="text-[11px] text-stone-300 mt-0.5">문과 철학자 · 사회학자 아카이브</div>
+              </div>
+
+              <div class="flex items-center justify-between shrink-0 px-0.5">
+                <span id="hum-panel-label" class="text-[11px] font-extrabold text-stone-500">학자 선택 · 클릭 시 하단 [서사] 표시</span>
+                <div class="flex items-center gap-1.5">
+                  <button data-cr="true" id="btn-hum-mode-list" title="학자보기" class="w-9 h-8 rounded-xl border-2 border-stone-900 bg-stone-900 text-amber-300 flex items-center justify-center cursor-pointer">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
+                  </button>
+                  <button data-cr="true" id="btn-hum-mode-story" title="설명보기" class="w-9 h-8 rounded-xl border-2 border-stone-200 bg-white text-stone-600 flex items-center justify-center cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" /></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div id="hum-bottom-area" class="flex-1 min-h-0 flex flex-col overflow-hidden"></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 최하단 3탭 네비게이션 -->
+        <nav class="bg-slate-950 border-t border-purple-400/20 px-2.5 py-2 flex items-end gap-2 shrink-0 z-20">
+          <button data-cr="true" data-hub-tab="science" class="hub-tab-btn flex-1 py-2 rounded-xl text-xs font-extrabold bg-white/10 text-purple-200 transition-all duration-200 cursor-pointer">이과</button>
+          <button data-cr="true" data-hub-tab="home" class="hub-tab-btn flex-[1.55] py-2.5 rounded-xl text-sm font-black bg-amber-400 text-slate-950 shadow-sm transition-all duration-200 cursor-pointer">문제 풀이</button>
+          <button data-cr="true" data-hub-tab="humanities" class="hub-tab-btn flex-1 py-2 rounded-xl text-xs font-extrabold bg-white/10 text-purple-200 transition-all duration-200 cursor-pointer">문과</button>
+        </nav>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- [VIEW 2] 캐릭터 · 스킨 상점 (상단 바 숨김, 좌 63% / 우 37%) -->
+      <!-- =================================================================== -->
+      <section id="view-skin-select" class="hidden flex-1 flex flex-col bg-slate-100 overflow-hidden min-h-0">
+        <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-black text-slate-900">캐릭터 · 스킨 상점</span>
+            <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-extrabold"><span id="skin-top-pyojeom">60</span>표점</span>
+          </div>
+          <button data-cr="true" id="btn-skin-close-x" class="w-9 h-9 rounded-xl bg-slate-900 text-white text-sm font-black flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <div class="flex-1 flex gap-2 p-2.5 min-h-0">
+          <div id="skin-left-list" class="w-[63%] bg-white rounded-2xl border border-slate-200 p-2.5 overflow-y-auto space-y-3.5 no-scrollbar"></div>
+
+          <div class="w-[37%] flex flex-col gap-2 min-w-0">
+            <div id="skin-preview-box" class="flex-[0.44] min-h-0 rounded-2xl border-2 border-slate-300 bg-slate-900 flex flex-col items-center justify-center p-2 relative overflow-hidden">
+              <span id="skin-preview-tag" class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-white/15 text-[8px] font-bold text-white z-10">기본 도트</span>
+              <img id="skin-preview-img" src="" alt="" class="hidden max-h-[72%] max-w-full w-auto object-contain pixelated drop-shadow-md" />
+              <div id="skin-preview-symbol" class="text-5xl font-black text-amber-400 drop-shadow mb-1">?</div>
+              <div id="skin-preview-name" class="text-[11px] font-black text-white text-center leading-tight mt-0.5">기본 뉴턴</div>
+            </div>
+
+            <div class="flex-[0.56] min-h-0 bg-white rounded-2xl border border-slate-200 p-2.5 flex flex-col justify-between gap-2 overflow-hidden">
+              <div class="space-y-1.5 overflow-y-auto no-scrollbar">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[9px] font-extrabold text-slate-400">설명</span>
+                  <span id="skin-detail-price" class="text-[10px] font-black text-indigo-600">기본</span>
+                </div>
+                <div id="skin-detail-skill-name" class="text-[11px] font-black text-slate-900 leading-snug">고유 능력 없음</div>
+                <p id="skin-detail-desc" class="text-[10px] text-slate-600 leading-relaxed"></p>
+                <div id="skin-preview-theme-note" class="text-[9px] font-bold text-indigo-500 pt-0.5"></div>
+              </div>
+              <button data-cr="true" id="btn-skin-action" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-[11px] font-extrabold shrink-0 cursor-pointer">장착 중</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- [VIEW 3] 퀴즈 진행 화면 (문제 옆 펫 형식 스킨 + 개념형 Comment / 실전형 복습노트 연동) -->
+      <!-- =================================================================== -->
+      <section id="view-quiz" class="hidden flex-1 flex flex-col bg-white overflow-hidden min-h-0">
+        <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white/95 backdrop-blur shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="quiz-mode-badge" class="px-2 py-1 rounded-lg bg-slate-900 text-amber-300 text-[10px] font-extrabold shrink-0">실전형</span>
+            <span id="quiz-progress-text" class="text-xs font-bold text-slate-700 truncate">1 / 3</span>
+            <span id="quiz-star-badge" class="hidden px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">★★★★</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div id="quiz-timer-box" class="hidden px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold tabular-nums">02:30</div>
+            <button data-cr="true" id="btn-quiz-retreat" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-xs font-bold cursor-pointer">중퇴</button>
+          </div>
+        </div>
+
+        <div id="quiz-body" class="flex-1 overflow-y-auto p-3.5 space-y-3">
+          <!-- 단원 라벨 + 스킬 + 드링크 -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span id="quiz-unit-label" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">단원</span>
+
+            <div class="flex items-center gap-1.5">
+              <button data-cr="true" id="btn-skin-skill" class="hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black shadow-xs cursor-pointer">
+                <span>✨</span>
+                <span id="quiz-skill-btn-label">스킬 발동</span>
+              </button>
+              <button data-cr="true" id="btn-use-drink" class="hidden items-center gap-1 px-2 py-1 rounded-lg border border-indigo-200 bg-white text-[10px] font-bold text-indigo-700 cursor-pointer">
+                <span>⚡드링크</span>
+                <span id="quiz-drink-state" class="text-[9px] text-slate-400">OFF</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 고유 스킬 발동 결과 -->
+          <div id="quiz-skill-output" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50/95 p-3 space-y-1.5 shadow-xs"></div>
+
+          <!-- 문제 지문 + 우측 [펫 형식] 인게임 스킨 위젯 -->
+          <div class="flex items-start gap-2.5">
+            <div id="quiz-question-text" class="flex-1 min-w-0 text-[13.5px] sm:text-[14.5px] font-bold text-slate-900 leading-relaxed whitespace-pre-line"></div>
+
+            <!-- 인게임 펫 형식 스킨 (문제 옆 작게 배치) -->
+            <div id="quiz-pet-box" class="w-[68px] shrink-0 flex flex-col items-center gap-1 pt-0.5">
+              <div class="relative w-16 h-16 rounded-2xl bg-slate-900/90 border-2 border-purple-300/60 shadow-sm flex items-center justify-center overflow-hidden p-1">
+                <img id="quiz-pet-img" src="" alt="펫 스킨" class="hidden anim-pet-bob max-h-full max-w-full object-contain pixelated" />
+                <span id="quiz-pet-symbol" class="anim-pet-bob text-2xl font-black text-amber-300">🍎</span>
+              </div>
+              <div id="quiz-pet-bubble" class="w-full px-1.5 py-1 rounded-xl bg-white border border-slate-200 text-[9px] font-extrabold text-slate-700 text-center leading-tight shadow-2xs">
+                집중해!
+              </div>
+            </div>
+          </div>
+
+          <!-- 그래프/표 자료 -->
+          <div id="quiz-media-box" class="hidden rounded-2xl border border-slate-200 bg-white p-3 overflow-x-auto shadow-2xs"></div>
+
+          <!-- ㄱㄴㄷ 보기 (문장 전체 터치: O → X → 해제) -->
+          <div id="quiz-gnd-box" class="hidden rounded-2xl border border-slate-200 bg-white/95 p-3 space-y-2 shadow-2xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold text-slate-500">&lt;보 기&gt;</span>
+              <span class="text-[10px] text-indigo-600 font-semibold">문장 탭: O → X → 해제</span>
+            </div>
+            <div id="quiz-gnd-list" class="space-y-1.5"></div>
+          </div>
+
+          <!-- 선택지 -->
+          <div id="quiz-options-box" class="space-y-2 pt-0.5"></div>
+
+          <!-- 객관식 확정 버튼 -->
+          <button data-cr="true" id="btn-confirm-answer" class="hidden w-full py-3.5 rounded-2xl bg-indigo-600 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-black shadow-md transition cursor-pointer disabled:cursor-not-allowed">
+            정답으로 입력하기
+          </button>
+
+          <!-- 결과 영역 (개념형: Comment 클릭 시 해설 / 실전형: 복습노트 자동 이동, 해설 미노출) -->
+          <div id="quiz-result-box" class="hidden rounded-2xl border p-4 space-y-2.5">
+            <div id="quiz-result-header" class="text-sm font-extrabold"></div>
+
+            <!-- 개념형 전용: 클릭해야 열리는 제작자 Comment 칸 -->
+            <div id="quiz-comment-wrap" class="hidden space-y-2">
+              <button data-cr="true" id="btn-toggle-comment" type="button" class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-indigo-300 hover:bg-indigo-50 text-left flex items-center justify-between gap-2 cursor-pointer shadow-2xs">
+                <span class="text-xs font-black text-indigo-900 flex items-center gap-1.5">
+                  <span>💬</span>
+                  <span id="comment-btn-label">Comment (제작자 해설 열기)</span>
+                </span>
+                <span id="comment-arrow" class="text-xs font-black text-indigo-600">▾</span>
+              </button>
+              <div id="quiz-comment-body" class="hidden rounded-xl bg-white border border-slate-200 p-3 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+            </div>
+
+            <!-- 일반(일일/시련) 해설 표시 영역 -->
+            <p id="quiz-explanation-text" class="hidden text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+
+            <!-- 실전형 안내 (해설은 복습노트에서 열람) -->
+            <p id="quiz-rank-review-hint" class="hidden text-xs font-semibold text-slate-600 bg-white/80 rounded-xl px-3 py-2 border border-slate-200">
+              📖 이 문항은 <strong>복습노트</strong>에 자동 기록되었습니다. (해설은 복습노트에서 직접 열람할 수 있습니다.)
+            </p>
+
+            <div id="quiz-result-actions" class="pt-1 flex flex-col gap-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- [VIEW 4] 복습노트 (오답노트 전면 교체 · 오답 별도 표기 · 열람 클릭 시 해설) -->
+      <!-- =================================================================== -->
+      <section id="view-review" class="hidden flex-1 flex flex-col bg-slate-50 overflow-hidden min-h-0">
+        <div class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">📖 복습노트</h2>
+            <p class="text-[10px] text-slate-500">실전형·일일문제 자동 기록 · 오답 별도 표기 (개념형 미이동)</p>
+          </div>
+          <button data-cr="true" class="btn-back-hub px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">돌아가기</button>
+        </div>
+
+        <div class="px-3.5 py-2.5 bg-white border-b border-slate-100 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+          <button data-cr="true" data-rv-filter="all" class="rv-tab px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer bg-slate-900 text-white">전체</button>
+          <button data-cr="true" data-rv-filter="wrong" class="rv-tab px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer bg-rose-50 text-rose-600">❌ 오답만</button>
+          <button data-cr="true" data-rv-filter="correct" class="rv-tab px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer bg-emerald-50 text-emerald-700">✅ 정답</button>
+          <button data-cr="true" data-rv-filter="fav" class="rv-tab px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer bg-slate-100 text-slate-600">★ 즐겨찾기</button>
+        </div>
+
+        <div id="review-list" class="flex-1 overflow-y-auto p-3.5 space-y-2.5"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- [VIEW 5] 표점 상점 & 스토어 -->
+      <!-- =================================================================== -->
+      <section id="view-shop" class="hidden flex-1 flex flex-col bg-slate-50 overflow-hidden min-h-0">
+        <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-black text-slate-900">표점 상점 &amp; 스토어</h2>
+            <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">보유 <span id="shop-pyojeom">60</span>표점</span>
+          </div>
+          <button data-cr="true" class="btn-back-hub w-9 h-9 rounded-xl bg-slate-900 text-white text-sm font-black flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+          <button data-cr="true" id="btn-shop-to-skins" class="w-full bg-slate-900 text-amber-300 rounded-2xl p-3.5 flex items-center justify-between cursor-pointer shadow-sm">
+            <div class="text-left">
+              <div class="text-xs font-black">🎭 캐릭터 &amp; 특별 스킨 상점 열기</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">신학자 뉴턴 · 신의 지성을 하사받은 자 · 천문학자 베게너</div>
+            </div>
+            <span class="text-sm font-black">→</span>
+          </button>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold text-slate-500">소모품 (표점 구매)</h3>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">⚡ 하락 방지 에너지 드링크 (1캔)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">보유 중: <strong id="shop-drinks" class="text-indigo-600">1캔</strong> · 실전형 하락 1회 방어</div>
+              </div>
+              <button data-cr="true" id="btn-buy-drink-pyojeom" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shrink-0 cursor-pointer">250표점</button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pb-4">
+            <h3 class="text-xs font-extrabold text-slate-500">유료 패스 &amp; 즉시 결제 (1표점 = 1.5원)</h3>
+            <div class="rounded-2xl bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 text-white p-4 space-y-2 shadow-md">
+              <div class="flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black">월간 구독</span>
+                <span class="text-[10px] text-indigo-300 font-semibold">정상가 월 3,990원</span>
+              </div>
+              <div class="text-base font-black">👓 AI 안경 패스</div>
+              <ul class="text-[11px] text-slate-300 space-y-1 leading-snug">
+                <li>• 즉시 <strong class="text-amber-300">200표점</strong> + 수험표 <strong class="text-amber-300">[대치 키즈]</strong> 표기</li>
+                <li>• π 보급(3시간 14분) 광고 없이 즉시 수령</li>
+                <li>• 일일 문제 자동 <strong class="text-amber-300">1.7배</strong> + 실패 시 <strong class="text-amber-300">재수(1회 재도전)</strong></li>
+              </ul>
+              <button data-cr="true" id="btn-buy-ai-pass" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
+                첫 달 특가 2,990원 구독 (테스트)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <span class="text-[9px] font-black text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">1회 한정</span>
+                  <div class="text-xs font-extrabold text-slate-900 mt-1">신규 스타터 팩</div>
+                  <div class="text-[10px] text-slate-500 mt-0.5">800표점 + 드링크 3캔</div>
+                </div>
+                <button data-cr="true" id="btn-buy-starter" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">1,450원</button>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <span class="text-[9px] font-black text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">1캔 300원</span>
+                  <div class="text-xs font-extrabold text-slate-900 mt-1">드링크 5캔 번들</div>
+                  <div class="text-[10px] text-slate-500 mt-0.5">실전 하락 방지 5회</div>
+                </div>
+                <button data-cr="true" id="btn-buy-drink-bundle" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">1,500원</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 공통 중앙 모달 -->
+    <div id="modal-backdrop" class="hidden absolute inset-0 z-40 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="modal-center-pop bg-white w-full max-w-[385px] max-h-[84%] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <h3 id="modal-title" class="text-sm font-extrabold text-slate-900">제목</h3>
+          <button data-cr="true" id="btn-close-modal" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 font-bold flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+        <div id="modal-content" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 z-50 w-[88%] px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-bold text-center shadow-xl transition-all duration-200 opacity-0 translate-y-3"></div>
+  </div>
+
+  <!-- 숨겨진 파일 입력 (에셋·DB 장착용) -->
+  <input id="input-json-db" type="file" accept=".json,application/json" class="hidden" />
+  <input id="input-multi-assets" type="file" accept="image/*" multiple class="hidden" />
+  <input id="input-single-asset" type="file" accept="image/*" class="hidden" />
+
+  <script>
+    // =========================================================================
+    // 1. 효과음 엔진 (Web Audio API '톡' + 정답/오답음)
+    // =========================================================================
+    let audioCtx = null;
+
+    function playTokSound(type = 'tok') {
+      if (!state || !state.soundOn) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'tok') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.065);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now); osc.stop(now + 0.35);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(200, now);
+          osc.frequency.linearRampToValueAtTime(135, now + 0.22);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.26);
+        } else if (type === 'hit') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.17);
+        }
+      } catch (_) {}
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cr="true"]');
+      if (!btn) return;
+      playTokSound('tok');
+      btn.classList.remove('cr-pop');
+      void btn.offsetWidth;
+      btn.classList.add('cr-pop');
+    });
+
+    // =========================================================================
+    // 2. IndexedDB 이미지 에셋 저장소 + 스마트 외곽 누끼 처리
+    // =========================================================================
+    const ASSET_DB_NAME = 'tonggwa28_v1_assets';
+    const ASSET_STORE = 'images';
+    const loadedAssets = {}; // key -> dataURL
+    let pendingSingleAssetSlot = null;
+
+    const ASSET_SLOTS = [
+      { key: 'bg_lobby', label: '로비 배경 (천사 퀼팅)', hint: '7348.png', removeBg: false },
+      { key: 'newton_default', label: '기본 뉴턴 (웃음)', hint: '7337.png', removeBg: true },
+      { key: 'newton_closed', label: '기본 뉴턴 (입 다물기)', hint: '7338.png', removeBg: true },
+      { key: 'newton_laser', label: '기본 뉴턴 (혀·레이저)', hint: '7341.png', removeBg: true, isLaser: true },
+      { key: 'newton_theologian', label: '신학자 뉴턴 (여성)', hint: '7346.png', removeBg: true },
+      { key: 'wegener_default', label: '기본 베게너', hint: '7345.png', removeBg: true }
+    ];
+
+    function openAssetDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(ASSET_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(ASSET_STORE)) {
+              req.result.createObjectStore(ASSET_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function saveAssetToDB(key, dataUrl) {
+      loadedAssets[key] = dataUrl;
+      try {
+        const db = await openAssetDB();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(ASSET_STORE, 'readwrite');
+          tx.objectStore(ASSET_STORE).put(dataUrl, key);
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        });
+      } catch (_) {}
+    }
+
+    async function loadAllAssetsFromDB() {
+      try {
+        const db = await openAssetDB();
+        await new Promise((res) => {
+          const tx = db.transaction(ASSET_STORE, 'readonly');
+          const store = tx.objectStore(ASSET_STORE);
+          const req = store.openCursor();
+          req.onsuccess = (ev) => {
+            const cursor = ev.target.result;
+            if (cursor) {
+              loadedAssets[cursor.key] = cursor.value;
+              cursor.continue();
+            } else {
+              res();
+            }
+          };
+          req.onerror = () => res();
+        });
+      } catch (_) {}
+    }
+
+    async function clearAllAssetsDB() {
+      Object.keys(loadedAssets).forEach(k => delete loadedAssets[k]);
+      try {
+        const db = await openAssetDB();
+        await new Promise((res) => {
+          const tx = db.transaction(ASSET_STORE, 'readwrite');
+          tx.objectStore(ASSET_STORE).clear();
+          tx.oncomplete = res;
+          tx.onerror = res;
+        });
+      } catch (_) {}
+    }
+
+    // 흰 배경 자동 투명화 (외곽 Flood-Fill + 레이저 광선 보호 + 흰 잔상 제거)
+    function processImageFile(file, slotMeta) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxDim = slotMeta.removeBg ? 720 : 1080;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = !slotMeta.removeBg;
+            ctx.drawImage(img, 0, 0, w, h);
+
+            if (!slotMeta.removeBg) {
+              resolve(canvas.toDataURL('image/jpeg', 0.88));
+              return;
+            }
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            const total = w * h;
+            const visited = new Uint8Array(total);
+            const queue = new Int32Array(total);
+            let head = 0, tail = 0;
+
+            // 레이저 이미지는 푸른빛 광선을 보호하기 위해 순백 기준을 더 엄격하게 적용
+            const th = slotMeta.isLaser ? 245 : 234;
+            const maxSat = slotMeta.isLaser ? 9 : 22;
+
+            function isBg(idx, t, s) {
+              const p = idx * 4;
+              const r = data[p], g = data[p + 1], b = data[p + 2], a = data[p + 3];
+              if (a < 20) return true;
+              const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+              return mn >= t && (mx - mn) <= s;
+            }
+
+            for (let x = 0; x < w; x++) {
+              const tIdx = x, bIdx = (h - 1) * w + x;
+              if (!visited[tIdx] && isBg(tIdx, th, maxSat)) { visited[tIdx] = 1; queue[tail++] = tIdx; }
+              if (!visited[bIdx] && isBg(bIdx, th, maxSat)) { visited[bIdx] = 1; queue[tail++] = bIdx; }
+            }
+            for (let y = 0; y < h; y++) {
+              const lIdx = y * w, rIdx = y * w + (w - 1);
+              if (!visited[lIdx] && isBg(lIdx, th, maxSat)) { visited[lIdx] = 1; queue[tail++] = lIdx; }
+              if (!visited[rIdx] && isBg(rIdx, th, maxSat)) { visited[rIdx] = 1; queue[tail++] = rIdx; }
+            }
+
+            while (head < tail) {
+              const cur = queue[head++];
+              data[cur * 4 + 3] = 0;
+              const cx = cur % w, cy = (cur - cx) / w;
+              if (cx > 0 && !visited[cur - 1] && isBg(cur - 1, th, maxSat)) { visited[cur - 1] = 1; queue[tail++] = cur - 1; }
+              if (cx < w - 1 && !visited[cur + 1] && isBg(cur + 1, th, maxSat)) { visited[cur + 1] = 1; queue[tail++] = cur + 1; }
+              if (cy > 0 && !visited[cur - w] && isBg(cur - w, th, maxSat)) { visited[cur - w] = 1; queue[tail++] = cur - w; }
+              if (cy < h - 1 && !visited[cur + w] && isBg(cur + w, th, maxSat)) { visited[cur + w] = 1; queue[tail++] = cur + w; }
+            }
+
+            // 머리카락·다리 사이 순백 틈새 제거 (레이저 제외)
+            if (!slotMeta.isLaser) {
+              for (let i = 0; i < total; i++) {
+                if (data[i * 4 + 3] > 0 && isBg(i, 248, 8)) data[i * 4 + 3] = 0;
+              }
+              // 외곽 1px 흰 잔상 정리
+              const fade = [];
+              for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                  const idx = y * w + x;
+                  if (data[idx * 4 + 3] === 0) continue;
+                  if (data[(idx - 1) * 4 + 3] === 0 || data[(idx + 1) * 4 + 3] === 0 ||
+                      data[(idx - w) * 4 + 3] === 0 || data[(idx + w) * 4 + 3] === 0) {
+                    if (isBg(idx, 200, 26)) fade.push(idx);
+                  }
+                }
+              }
+              for (let k = 0; k < fade.length; k++) data[fade[k] * 4 + 3] = 0;
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 3. 단원 · 학자 · 스킨 · 기본 스타터 문제 DB
+    // =========================================================================
+    const UNITS = [
+      { id: 1, name: '과학의 기초' },
+      { id: 2, name: '물질과 규칙성' },
+      { id: 3, name: '시스템과 상호작용' },
+      { id: 4, name: '변화와 다양성' },
+      { id: 5, name: '환경과 에너지' },
+      { id: 6, name: '과학과 미래 사회' }
+    ];
+
+    const LOBBY_TIPS = [
+      '운영자는 9모 62점에서 수능 94점을 맞았답니다. 그것도 국어 영역에서요! 물론 수학은 역행했답니다.',
+      '간절함과 절망은 좋은 연료입니다.',
+      '알고 계셨나요? 풀이 도중 중퇴를 한다면 2~3점 덜 손해본다는 사실을!',
+      '삐빅..시공간은 상대적..삐빅..너를 향한 믿음은 절대적..',
+      '기적은 없습니다. 운만이 존재할 뿐..'
+    ];
+
+    const SCHOLARS_DB = {
+      science: [
+        {
+          id: 'newton', name: '아이작 뉴턴', field: '물리학 · 수학 · 연금술', symbol: '🍎', assetKey: 'newton_default',
+          heroBg: 'from-purple-900 via-slate-900 to-black',
+          narrative: '만유인력의 법칙과 고전역학의 3대 법칙을 정립한 근대 과학의 거인. 사실 사과에 맞은 적은 없으며, 평생 과학 저서보다 더 많은 분량의 신학과 연금술 원고를 남겼다. 날카로운 편집증과 완벽주의로 라이벌들을 끝까지 몰아붙였던 천재.'
+        },
+        {
+          id: 'wegener', name: '알프레드 베게너', field: '기상학 · 지구과학 · 천문학', symbol: '🔭', assetKey: 'wegener_default',
+          heroBg: 'from-sky-800 via-cyan-950 to-slate-950',
+          narrative: '대륙 이동설을 제창해 현대 지질학의 아버지로 불리지만, 정작 박사 학위는 천문학으로 받았고 생전에는 기상학자로 활동했다. 당대 지질학계의 조롱을 견디다 그린란드 빙하 탐험 도중 동료를 구하고 얼음 속에서 생을 마감한 비운의 탐험가.'
+        },
+        {
+          id: 'curie', name: '마리 퀴리', field: '화학 · 물리학 · 방사능', symbol: '☢️', assetKey: null,
+          heroBg: 'from-emerald-800 via-teal-950 to-slate-950',
+          narrative: '인류 최초로 노벨상을 2회(물리학상·화학상) 수상한 과학자. 폴로늄과 라듐을 발견하기 위해 수 톤의 광석을 맨손으로 정제했으며, 지금도 그녀의 연구 노트는 방사능 때문에 납 상자에 보관되어 있다.'
+        },
+        {
+          id: 'einstein', name: '알베르트 아인슈타인', field: '이론물리학 · 상대성이론', symbol: '⚡', assetKey: null,
+          heroBg: 'from-indigo-800 via-slate-900 to-black',
+          narrative: '특수·일반 상대성이론과 광전효과로 뉴턴 역학의 절대 시공간을 뒤집은 20세기 물리학의 상징. 스위스 특허청 말단 직원으로 일하며 1905년 기적의 해 논문 4편을 쏟아냈다.'
+        }
+      ],
+      humanities: [
+        {
+          id: 'machiavelli', name: '니콜로 마키아벨리', field: '정치철학 · 현실주의', symbol: '👑',
+          heroBg: 'from-stone-800 via-stone-900 to-black',
+          narrative: '《군주론》을 통해 도덕적 이상보다 국가 존속과 결과의 냉혹한 현실을 직시했던 르네상스 피렌체의 전략가. 추후 통합사회 업데이트 합류 예정.'
+        },
+        {
+          id: 'hanfeizi', name: '한비자', field: '동양철학 · 법가', symbol: '⚖️',
+          heroBg: 'from-amber-900 via-stone-900 to-black',
+          narrative: '인간의 선의가 아닌 냉철한 법(法)·술(術)·세(勢)의 시스템으로 조직을 통제해야 한다고 설파한 전국시대 법가의 완성자.'
+        },
+        {
+          id: 'nietzsche', name: '프리드리히 니체', field: '실존철학 · 생철학', symbol: '🔥',
+          heroBg: 'from-rose-950 via-stone-900 to-black',
+          narrative: '"신은 죽었다"는 선언과 함께 기존의 노예 도덕을 해체하고, 스스로의 가치를 창조하는 위버멘쉬(초인)와 운명애(Amor Fati)를 외쳤던 사상가.'
+        },
+        {
+          id: 'kant', name: '이마누엘 칸트', field: '근대 윤리학 · 의무론', symbol: '🕰️',
+          heroBg: 'from-slate-800 via-stone-900 to-black',
+          narrative: '매일 정각 3시 30분 산책으로 동네 사람들이 시계를 맞췄다는 규칙의 화신. 인간을 결코 수단으로만 대우하지 말라는 정언명령을 세웠다.'
+        }
+      ]
+    };
+
+    // 스킨 DB: 신학자 뉴턴(능력 없음, 외형) vs 신의 지성을 하사받은 자(ㄷ 선지 식 특수 스킨) 완전 분리!
+    const SKINS_DB = [
+      {
+        id: 'newton-default',
+        scholarId: 'newton',
+        name: '기본 뉴턴',
+        shortName: '기본',
+        tag: '32-BIT 기본',
+        price: 0,
+        symbol: '🍎',
+        assetKey: 'newton_default',
+        hasExpressions: true,
+        cardBg: 'bg-gradient-to-b from-purple-900 via-slate-900 to-black border-purple-400/50',
+        quizTheme: 'quiz-theme-default',
+        themeNote: '인게임 펫: 기본 뉴턴',
+        skillId: null,
+        skillName: '고유 능력 없음 (기본)',
+        desc: '한 손엔 돌, 한 손엔 사과를 든 하이비트 도트 뉴턴입니다. 3번 연타하면 돌을 던집니다!',
+        bubble: '"하하하! 돌이랑 사과, 뭐부터 맞아볼래?"',
+        petIdle: '문제 잘 봐!',
+        petOk: '오, 좀 치네?',
+        petFail: '다시 생각해!'
+      },
+      {
+        id: 'newton-theologian',
+        scholarId: 'newton',
+        name: '신학자 뉴턴 (여성)',
+        shortName: '신학자♀',
+        tag: '32-BIT 외형',
+        price: 30,
+        symbol: '📖',
+        assetKey: 'newton_theologian',
+        hasExpressions: false,
+        cardBg: 'bg-gradient-to-b from-violet-900 via-slate-900 to-black border-violet-400',
+        quizTheme: 'quiz-theme-theologian',
+        themeNote: '인게임: 성당 강단 틴트 + 펫',
+        skillId: null,
+        skillName: '고유 능력 없음 (외형 스킨)',
+        desc: '강단에 서서 고서를 펼친 여성형 신학자 뉴턴 외형 스킨입니다. 인게임 펫과 배경 분위기가 바뀝니다.',
+        bubble: '"자, 오늘도 진리의 성전을 탐구해 볼까요?"',
+        petIdle: '차분히 읽어봐',
+        petOk: '훌륭해요!',
+        petFail: '복습해 봅시다'
+      },
+      {
+        id: 'newton-divine',
+        scholarId: 'newton',
+        name: '신의 지성을 하사받은 자',
+        shortName: '신의 지성',
+        tag: '특수 스킨',
+        price: 90,
+        symbol: '✦',
+        assetKey: 'newton_divine',
+        hasExpressions: false,
+        cardBg: 'bg-gradient-to-b from-amber-700 via-amber-950 to-slate-950 border-amber-400',
+        quizTheme: 'quiz-theme-divine',
+        themeNote: '인게임: 황금 성소 + ㄷ식 스킬',
+        skillId: 'divine_intellect',
+        skillName: '✦ 신의 지성을 하사받은 자',
+        desc: '중력으로 조각을 끌어모아, 실전형·일일문제의 [ㄷ 선지] 풀이에 쓰이는 핵심 식 한 줄을 보여줍니다.',
+        bubble: '"만유인력의 법칙 아래, 숨겨진 ㄷ 선지의 식을 끌어모아 주마."',
+        petIdle: 'ㄷ식을 보라',
+        petOk: '완벽한 계산',
+        petFail: '식을 다시 봐'
+      },
+      {
+        id: 'wegener-default',
+        scholarId: 'wegener',
+        name: '기본 베게너',
+        shortName: '기본',
+        tag: '32-BIT 기본',
+        price: 60,
+        symbol: '🔭',
+        assetKey: 'wegener_default',
+        hasExpressions: false,
+        cardBg: 'bg-gradient-to-b from-cyan-900 via-slate-900 to-slate-950 border-cyan-500/60',
+        quizTheme: 'quiz-theme-wegener',
+        themeNote: '인게임 펫: 기본 베게너',
+        skillId: null,
+        skillName: '고유 능력 없음 (기본)',
+        desc: '황동 망원경을 곁에 둔 탐험가 베게너의 하이비트 도트 버전입니다.',
+        bubble: '"대륙도 움직이는데, 네 등급도 이제 위로 좀 움직여야지?"',
+        petIdle: '자료가 핵심!',
+        petOk: '대륙급 실력!',
+        petFail: '근거를 찾아!'
+      },
+      {
+        id: 'wegener-astronomer',
+        scholarId: 'wegener',
+        name: '천문학자 베게너 (여성)',
+        shortName: '천문학♀',
+        tag: '특수 스킨',
+        price: 90,
+        symbol: '❄️',
+        assetKey: 'wegener_astronomer',
+        hasExpressions: false,
+        cardBg: 'bg-gradient-to-b from-sky-700 via-cyan-900 to-slate-950 border-sky-300',
+        quizTheme: 'quiz-theme-astronomer',
+        themeNote: '인게임: 빙하 별빛 + 조건표 스킬',
+        skillId: 'star_in_ice',
+        skillName: '❄️ 얼음 속 별',
+        desc: '발문 속에 흩어진 핵심 조건들만 모아 정리한 [조건 요약 표]를 문제 화면에 생성해 줍니다.',
+        bubble: '"복잡한 발문은 얼음 결정처럼 깔끔한 표로 정리해 줄게."',
+        petIdle: '조건을 정리해',
+        petOk: '명쾌한 추론!',
+        petFail: '조건표 확인!'
+      }
+    ];
+
+    // 내장 스타터 문항 (questions (3).json 장착 전에도 즉시 플레이 가능)
+    const STARTER_QUESTIONS = [
+      {
+        id: 'c-1', mode: 'concept', unit: 5, type: 'OX',
+        question: '"비가 전혀 내리지 않아 토양이 건조해져 숲이 사라졌다"는 비생물적 요인이 생물적 요인에 영향을 끼친 결과다.',
+        answer: 'O',
+        explanation: '평가원 문항은 제시문과 발문에서 정답을 추론해야합니다. "비"가 원인이고 "숲"이 결과이므로 비생물적 요인에 의해 생물적 요인이 영향을 받은 것입니다.'
+      },
+      {
+        id: 'c-2', mode: 'concept', unit: 5, type: 'OX',
+        question: '사자 무리와 하이에나 무리가 영역 다툼을 하는 것은 개체 사이의 상호작용이다.',
+        answer: 'X',
+        explanation: '개체는 정확히 한 종의 한 개체입니다. 같은 종의 개체들이 모여 개체군을 이루고, 여러 종의 개체군들이 모여 군집을 형성합니다. 본 제시문은 사자 무리와 하이에나 무리라는 개체군들끼리의 상호작용입니다.'
+      },
+      {
+        id: 'r-1', mode: 'rank', unit: 3, stars: 3, timeLimit: 105, type: 'MCQ5',
+        question: '그림은 마찰이 없는 수평면에서 질량이 각각 2kg, 3kg인 물체 A, B에 수평 방향으로 작용한 힘의 크기를 시간에 따라 나타낸 것이다. (t=0일 때 두 물체는 정지해 있었다.)\n이에 대한 설명으로 옳은 것만을 <보기>에서 있는 대로 고른 것은?',
+        mediaHtml: '<svg viewBox="0 0 320 150" class="w-full h-auto max-h-36 mx-auto"><line x1="40" y1="120" x2="295" y2="120" stroke="#334155" stroke-width="2"/><line x1="40" y1="120" x2="40" y2="15" stroke="#334155" stroke-width="2"/><text x="12" y="20" font-size="11" font-weight="700" fill="#334155">힘(N)</text><text x="268" y="140" font-size="11" font-weight="700" fill="#334155">시간(s)</text><line x1="40" y1="72" x2="280" y2="72" stroke="#cbd5e1" stroke-dasharray="4 3"/><line x1="40" y1="32" x2="280" y2="32" stroke="#cbd5e1" stroke-dasharray="4 3"/><text x="20" y="76" font-size="10" fill="#475569">6</text><text x="15" y="36" font-size="10" fill="#475569">12</text><text x="115" y="135" font-size="10" fill="#475569">2</text><text x="195" y="135" font-size="10" fill="#475569">4</text><polygon points="40,120 40,32 120,32 120,120" fill="#3b82f6" fill-opacity="0.16"/><polyline points="40,32 120,32 120,120" fill="none" stroke="#2563eb" stroke-width="2.6"/><text x="70" y="27" font-size="11" font-weight="800" fill="#2563eb">A (2kg)</text><polygon points="40,120 40,72 200,72 200,120" fill="#f43f5e" fill-opacity="0.14"/><polyline points="40,72 200,72 200,120" fill="none" stroke="#e11d48" stroke-width="2.6"/><text x="148" y="66" font-size="11" font-weight="800" fill="#e11d48">B (3kg)</text></svg>',
+        gnd: [
+          'ㄱ. 힘-시간 그래프 아랫부분의 넓이는 물체가 받은 충격량의 크기와 같다.',
+          'ㄴ. 0초부터 4초까지 A가 받은 충격량의 크기는 B가 받은 충격량의 크기와 같다.',
+          'ㄷ. t=4초일 때 A의 속력은 B의 속력의 1.5배이다.'
+        ],
+        options: ['① ㄱ', '② ㄷ', '③ ㄱ, ㄴ', '④ ㄴ, ㄷ', '⑤ ㄱ, ㄴ, ㄷ'],
+        answer: 4,
+        skillFormulaC: 'I = F·Δt = Δp = m·v  →  따라서 v = I / m (처음 정지 상태)',
+        skillConditionTable: [['수평면 상태', '마찰 없음'], ['초기 상태', 'A, B 모두 정지'], ['질량 조건', 'mA=2kg, mB=3kg']],
+        explanation: 'ㄱ(O): F-t 그래프 넓이 = 충격량.\nㄴ(O): A = 12×2 = 24N·s, B = 6×4 = 24N·s.\nㄷ(O): vA = 24/2 = 12m/s, vB = 24/3 = 8m/s로 1.5배입니다.'
+      },
+      {
+        id: 'd-sample', mode: 'daily', unit: 4, timeLimit: 300, type: 'MCQ5',
+        question: '[일일 도전] 안정된 생태계에서 생산자의 에너지양이 10,000, 1차 소비자가 1,000, 2차 소비자가 150일 때, 이에 대한 설명으로 옳은 것만을 <보기>에서 있는 대로 고른 것은?',
+        gnd: [
+          'ㄱ. 생산자에서 1차 소비자로의 에너지 효율은 10%이다.',
+          'ㄴ. 에너지 효율은 2차 소비자가 1차 소비자보다 크다.',
+          'ㄷ. 생태계에서 에너지는 물질과 달리 순환하지 않고 한 방향으로 흐른다.'
+        ],
+        options: ['① ㄱ', '② ㄷ', '③ ㄱ, ㄴ', '④ ㄴ, ㄷ', '⑤ ㄱ, ㄴ, ㄷ'],
+        answer: 4,
+        skillFormulaC: '에너지 효율(%) = (현 영양 단계 / 전 영양 단계) × 100',
+        skillConditionTable: [['생산자', '10,000'], ['1차 소비자', '1,000 (10%)'], ['2차 소비자', '150 (15%)']],
+        explanation: 'ㄱ(O): 1,000/10,000 = 10%.\nㄴ(O): 150/1,000 = 15% > 10%.\nㄷ(O): 에너지는 열로 방출되어 순환하지 않습니다.'
+      },
+      {
+        id: 's-1', mode: 'scholar', unit: 1, scholar: '아이작 뉴턴', type: 'OX',
+        question: '아이작 뉴턴은 사과에 맞고 중력에 아이디어를 떠올렸다?',
+        answer: 'X',
+        explanation: '사실 뉴턴은 사과에 맞은 적이 없습니다. 친구 윌리엄 스터클리와 사과나무 아래에서 차를 마시던 날 중력을 쉽게 설명하려던 일화에서 유래된 낭설입니다.'
+      },
+      {
+        id: 's-2', mode: 'scholar', unit: 1, scholar: '알프레드 베게너', type: 'MCQ4',
+        question: '알프레드 베게너는 어느 학문에서 박사 학위를 땄을까요?',
+        options: ['A. 지질학', 'B. 기상학', 'C. 천문학', 'D. 물리학'],
+        answer: 2,
+        explanation: '당대엔 기상학자, 현대엔 지질학의 아버지로 불리지만 박사 학위는 천문표 정리 공로로 받은 천문학 박사 학위입니다.'
+      },
+      {
+        id: 's-3', mode: 'scholar', unit: 1, scholar: '피타고라스', type: 'OX',
+        question: '피타고라스는 제자 히파소스가 무리수를 발견하자 사살을 지시했다?',
+        answer: 'X',
+        explanation: '히파소스가 본격적으로 학자 활동을 시작할 때 피타고라스는 이미 세상을 떠난 뒤였습니다.'
+      }
+    ];
+
+    // =========================================================================
+    // 4. 앱 상태 관리 (문제 DB + 유저 진행 + 복습노트)
+    // =========================================================================
+    const STORE_KEY = 'tonggwa28_app_v1_state';
+    const QDB_KEY = 'tonggwa28_app_v1_qdb';
+    const HUB_TABS = ['science', 'home', 'humanities'];
+
+    let questionBank = loadQuestionBank();
+
+    function loadQuestionBank() {
+      try {
+        const raw = localStorage.getItem(QDB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(STARTER_QUESTIONS));
+    }
+
+    function saveQuestionBank() {
+      try {
+        localStorage.setItem(QDB_KEY, JSON.stringify(questionBank));
+      } catch (_) {
+        showToast('문제 DB 저장 공간이 부족합니다.');
+      }
+    }
+
+    function getPool(mode) {
+      return questionBank.filter(q => q.mode === mode);
+    }
+
+    const defaultState = {
+      rawScore: 300,
+      pyojeom: 60,
+      drinks: 1,
+      soundOn: true,
+      unlockedSkins: ['newton-default'],
+      activeSkin: 'newton-default',
+      aiPass: false,
+      starterBought: false,
+      piClaimedToday: 0,
+      piNextTime: 0,
+      lastAttendDate: '',
+      attendStreak: 0,
+      dailyConceptSolved: 0,
+      dailyRankSolved: 0,
+      dailyQuestClaimed: {},
+      mainQuestClaimed: {},
+      conceptCycleLeft: [],
+      rankRemaining: [],
+      godOfExamTitle: false,
+      dailyClearedDates: {},
+      dailyRetriedDates: {},
+      reviewNotes: [], // 오답노트 전면 교체 → 복습노트 (정답·오답 모두 기록, 오답 별도 표기)
+      activeRankSession: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return { ...defaultState, ...JSON.parse(raw) };
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    let state = loadState();
+    let currentHubIndex = 1;
+    let previewSkinId = state.activeSkin;
+    let tipIndex = Math.floor(Math.random() * LOBBY_TIPS.length);
+    let activeQuiz = null;
+    let quizTimerInterval = null;
+    let reviewFilter = 'all';
+
+    // 로비 뉴턴 표정 상태 (긴 주기 10~15초)
+    let lobbyFaceFrame = 'default'; // 'default' | 'closed' | 'laser'
+    let lobbyFaceTimer = null;
+    let lobbyTapCount = 0;
+    let lobbyTapReset = null;
+    let isThrowingRock = false;
+
+    const scholarUI = {
+      science: { selectedId: 'newton', clickedId: 'newton', mode: 'list' },
+      humanities: { selectedId: 'machiavelli', clickedId: 'machiavelli', mode: 'list' }
+    };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getGradeInfo(score) {
+      const s = Math.max(0, Math.floor(score));
+      if (s >= 900) {
+        return { gradeNum: 1, label: '높1', puzzles: Math.floor((s - 900) / 100) + 1, bonusRate: 1.25 };
+      }
+      const gradeNum = 9 - Math.floor(s / 100);
+      const rem = s % 100;
+      const sub = rem <= 33 ? '낮' : rem <= 66 ? '중' : '높';
+      const bonusRate = gradeNum === 1 ? 1.2 : gradeNum <= 3 ? 1.1 : gradeNum <= 5 ? 1.05 : 1.0;
+      return { gradeNum, label: `${sub}${gradeNum}`, puzzles: 0, bonusRate };
+    }
+
+    function showToast(msg, ms = 3200) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'translate-y-3');
+      t.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add('opacity-0', 'translate-y-3');
+        t.classList.remove('opacity-100', 'translate-y-0');
+      }, ms);
+    }
+
+    function showView(name) {
+      ['hub', 'skin-select', 'quiz', 'review', 'shop'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== name);
+      });
+      const hideHeader = (name === 'skin-select' || name === 'shop');
+      document.getElementById('main-header').classList.toggle('hidden', hideHeader);
+    }
+
+    function switchHubTab(tab, animate = true) {
+      const idx = HUB_TABS.indexOf(tab);
+      if (idx === -1) return;
+      currentHubIndex = idx;
+      const track = document.getElementById('hub-track');
+      if (animate) track.classList.add('hub-track-smooth');
+      else track.classList.remove('hub-track-smooth');
+      track.style.transform = `translate3d(${-idx * 100}%, 0, 0)`;
+
+      document.querySelectorAll('.hub-tab-btn').forEach(btn => {
+        const active = btn.dataset.hubTab === tab;
+        btn.className = `hub-tab-btn rounded-xl transition-all duration-200 cursor-pointer ${
+          active
+            ? 'flex-[1.55] py-2.5 text-sm font-black bg-amber-400 text-slate-950 shadow-sm'
+            : 'flex-1 py-2 text-xs font-extrabold bg-white/10 text-purple-200 hover:bg-white/15'
+        }`;
+      });
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. 로비 캐릭터 렌더링 & 긴 주기 표정 변화 & 레이저 범위 제한
+    // =========================================================================
+    function getSkinImageUrl(skin, face = 'default') {
+      if (skin.id === 'newton-default') {
+        if (face === 'closed' && loadedAssets.newton_closed) return loadedAssets.newton_closed;
+        if (face === 'laser' && loadedAssets.newton_laser) return loadedAssets.newton_laser;
+        return loadedAssets.newton_default || '';
+      }
+      return loadedAssets[skin.assetKey] || '';
+    }
+
+    function renderLobbyCharacter() {
+      const skin = SKINS_DB.find(s => s.id === state.activeSkin) || SKINS_DB[0];
+      const imgEl = document.getElementById('ui-char-img');
+      const fbEl = document.getElementById('ui-char-fallback');
+      const src = getSkinImageUrl(skin, lobbyFaceFrame);
+
+      // 배경(7348.png) 적용
+      const bgImg = document.getElementById('lobby-bg-img');
+      if (loadedAssets.bg_lobby) {
+        bgImg.src = loadedAssets.bg_lobby;
+        bgImg.classList.remove('hidden');
+      } else {
+        bgImg.classList.add('hidden');
+      }
+
+      if (src) {
+        imgEl.src = src;
+        imgEl.classList.remove('hidden');
+        fbEl.classList.add('hidden');
+        // 레이저 프레임일 때 화면 전체가 아닌 적절한 범위까지만 부드럽게 마스킹!
+        const isLaserActive = skin.id === 'newton-default' && lobbyFaceFrame === 'laser' && !!loadedAssets.newton_laser;
+        imgEl.classList.toggle('laser-scope-mask', isLaserActive);
+      } else {
+        imgEl.classList.add('hidden');
+        fbEl.classList.remove('hidden');
+        document.getElementById('ui-char-qmark').textContent = skin.symbol;
+      }
+
+      document.getElementById('ui-char-name').textContent = skin.name;
+      document.getElementById('ui-char-bubble').textContent = skin.bubble;
+    }
+
+    function scheduleNextLobbyFace() {
+      clearTimeout(lobbyFaceTimer);
+      // 긴 주기: 10초 ~ 15초마다 한 번씩 자연스럽게 표정 교체
+      const delay = 10000 + Math.floor(Math.random() * 5000);
+      lobbyFaceTimer = setTimeout(() => {
+        const skin = SKINS_DB.find(s => s.id === state.activeSkin);
+        if (skin && skin.hasExpressions && !isThrowingRock) {
+          const candidates = [];
+          if (loadedAssets.newton_closed) candidates.push('closed');
+          if (loadedAssets.newton_laser) candidates.push('laser');
+          if (candidates.length > 0) {
+            lobbyFaceFrame = candidates[Math.floor(Math.random() * candidates.length)];
+            renderLobbyCharacter();
+            setTimeout(() => {
+              lobbyFaceFrame = 'default';
+              renderLobbyCharacter();
+              scheduleNextLobbyFace();
+            }, 2200);
+            return;
+          }
+        }
+        scheduleNextLobbyFace();
+      }, delay);
+    }
+
+    function triggerLobbyRockThrow() {
+      if (isThrowingRock) return;
+      isThrowingRock = true;
+      const wrap = document.getElementById('lobby-char-anim-wrap');
+      const rock = document.getElementById('lobby-flying-rock');
+      const shell = document.getElementById('app-shell');
+
+      document.getElementById('ui-char-bubble').textContent = '"딴짓 말고 문제나 풀어!!"';
+      wrap.classList.remove('anim-gentle-breath', 'anim-throw-recoil');
+      void wrap.offsetWidth;
+      wrap.classList.add('anim-throw-recoil');
+
+      setTimeout(() => {
+        rock.classList.remove('hidden', 'anim-rock-fly');
+        void rock.offsetWidth;
+        rock.classList.add('anim-rock-fly');
+      }, 100);
+
+      setTimeout(() => {
+        playTokSound('hit');
+        shell.classList.remove('anim-screen-shake');
+        void shell.offsetWidth;
+        shell.classList.add('anim-screen-shake');
+      }, 480);
+
+      setTimeout(() => {
+        rock.classList.add('hidden');
+        wrap.classList.remove('anim-throw-recoil');
+        wrap.classList.add('anim-gentle-breath');
+        shell.classList.remove('anim-screen-shake');
+        isThrowingRock = false;
+        renderLobbyCharacter();
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 6. 전체 UI 갱신 & 에셋·DB 장착 매니저
+    // =========================================================================
+    function updateAllUI() {
+      const g = getGradeInfo(state.rawScore);
+      document.getElementById('ui-grade-badge').textContent = g.label;
+      document.getElementById('ui-raw-score').textContent = `${state.rawScore}점`;
+      document.getElementById('ui-pyojeom').textContent = state.pyojeom;
+      document.getElementById('shop-pyojeom').textContent = state.pyojeom;
+      document.getElementById('skin-top-pyojeom').textContent = state.pyojeom;
+      document.getElementById('shop-drinks').textContent = `${state.drinks}캔`;
+      document.getElementById('ui-puzzle-count').textContent = `${g.puzzles}조각`;
+
+      const wrongCnt = state.reviewNotes.filter(r => r.isWrong).length;
+      document.getElementById('ui-review-count').textContent = wrongCnt > 0 ? `오답 ${wrongCnt}` : `${state.reviewNotes.length}문항`;
+
+      document.getElementById('ui-ticket-daechi-dot').classList.toggle('hidden', !state.aiPass);
+      document.getElementById('ui-attend-dot').classList.toggle('hidden', state.lastAttendDate === getTodayKey());
+
+      const piShort = document.getElementById('ui-pi-short');
+      if (state.piClaimedToday >= 4) piShort.textContent = '완료 (4/4)';
+      else if (Date.now() < state.piNextTime) piShort.textContent = '쿨타임 중';
+      else piShort.textContent = `+30 (${state.piClaimedToday}/4)`;
+
+      // 문제 수 요약 반영
+      document.getElementById('ui-concept-badge').textContent = `워밍업 · ${getPool('concept').length}문항`;
+      document.getElementById('ui-rank-badge').textContent = `실전 ${getPool('rank').length}문항 · 28수능`;
+
+      // 에셋·DB 장착 상태 점 (이미지와 59문항 모두 넣으면 초록색으로 변경)
+      const assetCount = ASSET_SLOTS.filter(s => !!loadedAssets[s.key]).length;
+      const dot = document.getElementById('ui-asset-dot');
+      dot.className = (assetCount >= 4 && questionBank.length >= 20)
+        ? 'w-2 h-2 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5'
+        : 'w-2 h-2 rounded-full bg-amber-400 absolute -top-0.5 -right-0.5';
+
+      document.getElementById('ui-tip-text').textContent = LOBBY_TIPS[tipIndex % LOBBY_TIPS.length];
+      renderLobbyCharacter();
+    }
+
+    function openAssetDBManager() {
+      const cCnt = getPool('concept').length;
+      const rCnt = getPool('rank').length;
+      const dCnt = getPool('daily').length;
+      const sCnt = getPool('scholar').length;
+
+      const slotRows = ASSET_SLOTS.map(s => {
+        const has = !!loadedAssets[s.key];
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${has
+                ? `<img src="${loadedAssets[s.key]}" class="w-8 h-8 rounded-lg object-contain bg-slate-900 pixelated shrink-0"/>`
+                : `<div class="w-8 h-8 rounded-lg bg-slate-200 text-slate-500 text-[10px] font-black flex items-center justify-center shrink-0">?</div>`}
+              <div class="min-w-0">
+                <div class="text-[11px] font-extrabold text-slate-900 truncate">${s.label}</div>
+                <div class="text-[9px] font-bold ${has ? 'text-emerald-600' : 'text-slate-400'}">${has ? '장착 완료 ✓' : `권장 파일명: ${s.hint}`}</div>
+              </div>
+            </div>
+            <button data-cr="true" data-slot-key="${s.key}" class="btn-pick-single-slot px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[10px] font-extrabold text-slate-700 shrink-0 cursor-pointer">
+              ${has ? '교체' : '선택'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      openModal('📦 에셋 · 문제 DB 장착 매니저', `
+        <div class="space-y-3">
+          <!-- 1. questions.json 장착 -->
+          <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-indigo-950">1. 문제 DB (questions.json)</span>
+              <span class="text-[10px] font-black text-indigo-700">총 ${questionBank.length}문항</span>
+            </div>
+            <div class="text-[10px] text-indigo-800 font-semibold">개념 ${cCnt} · 실전 ${rCnt} · 일일 ${dCnt} · 시련 ${sCnt}</div>
+            <button data-cr="true" id="btn-load-json-db" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black shadow-xs cursor-pointer">
+              📂 questions (3).json 불러오기
+            </button>
+          </div>
+
+          <!-- 2. 이미지 6장 한 번에 자동 매칭 -->
+          <div class="rounded-2xl bg-purple-50 border border-purple-200 p-3 space-y-2">
+            <div class="text-xs font-black text-purple-950">2. 배경·캐릭터 이미지 장착 (자동 누끼)</div>
+            <p class="text-[10px] text-purple-800 leading-relaxed">
+              <strong>7348 · 7337 · 7338 · 7341 · 7346 · 7345</strong> 파일을 한꺼번에 여러 장 선택하면 파일명 기준으로 자동 배치·누끼 처리됩니다!
+            </p>
+            <button data-cr="true" id="btn-load-multi-img" class="w-full py-2.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black shadow-xs cursor-pointer">
+              🖼️ 이미지 여러 장 한꺼번에 자동 장착
+            </button>
+            <div class="space-y-1.5 pt-1">${slotRows}</div>
+          </div>
+
+          <button data-cr="true" id="btn-clear-assets" class="w-full py-2 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold cursor-pointer">
+            장착된 이미지 모두 초기화
+          </button>
+        </div>
+      `);
+
+      document.getElementById('btn-load-json-db').addEventListener('click', () => {
+        document.getElementById('input-json-db').click();
+      });
+      document.getElementById('btn-load-multi-img').addEventListener('click', () => {
+        document.getElementById('input-multi-assets').click();
+      });
+      document.querySelectorAll('.btn-pick-single-slot').forEach(b => {
+        b.addEventListener('click', () => {
+          pendingSingleAssetSlot = b.dataset.slotKey;
+          document.getElementById('input-single-asset').click();
+        });
+      });
+      document.getElementById('btn-clear-assets').addEventListener('click', async () => {
+        await clearAllAssetsDB();
+        updateAllUI();
+        renderScholarPanel('science');
+        openAssetDBManager();
+        showToast('장착된 이미지를 초기화했습니다.');
+      });
+    }
+
+    // questions.json 파일 파싱
+    document.getElementById('input-json-db').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const list = Array.isArray(parsed) ? parsed : parsed.questions;
+          if (!Array.isArray(list) || list.length === 0) throw new Error('문항 배열을 찾을 수 없습니다.');
+          questionBank = list;
+          saveQuestionBank();
+          state.conceptCycleLeft = getPool('concept').map(q => q.id);
+          state.rankRemaining = getPool('rank').map(q => q.id);
+          saveState();
+          updateAllUI();
+          openAssetDBManager();
+          playTokSound('correct');
+          showToast(`총 ${list.length}문항 (개념 ${getPool('concept').length} · 실전 ${getPool('rank').length}) 장착 완료!`, 4000);
+        } catch (err) {
+          showToast(`JSON 불러오기 실패: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // 이미지 여러 장 파일명 자동 매칭 (7348, 7337, 7338, 7341, 7346, 7345)
+    document.getElementById('input-multi-assets').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      let matched = 0;
+      for (const file of files) {
+        const name = file.name.toLowerCase();
+        let slotKey = null;
+        if (name.includes('7348') || name.includes('bg') || name.includes('배경')) slotKey = 'bg_lobby';
+        else if (name.includes('7337')) slotKey = 'newton_default';
+        else if (name.includes('7338')) slotKey = 'newton_closed';
+        else if (name.includes('7341')) slotKey = 'newton_laser';
+        else if (name.includes('7346') || name.includes('신학')) slotKey = 'newton_theologian';
+        else if (name.includes('7345') || name.includes('베게')) slotKey = 'wegener_default';
+        if (!slotKey) continue;
+        const meta = ASSET_SLOTS.find(s => s.key === slotKey);
+        try {
+          const dataUrl = await processImageFile(file, meta);
+          await saveAssetToDB(slotKey, dataUrl);
+          matched++;
+        } catch (_) {}
+      }
+      updateAllUI();
+      renderScholarPanel('science');
+      openAssetDBManager();
+      playTokSound('correct');
+      showToast(matched > 0 ? `${matched}개 이미지 자동 장착 및 누끼 완료!` : '파일명(7348, 7337 등)이 일치하는 이미지가 없습니다. 개별 선택을 이용해 주세요.');
+      e.target.value = '';
+    });
+
+    // 개별 슬롯 이미지 장착
+    document.getElementById('input-single-asset').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !pendingSingleAssetSlot) return;
+      const meta = ASSET_SLOTS.find(s => s.key === pendingSingleAssetSlot);
+      if (meta) {
+        try {
+          const dataUrl = await processImageFile(file, meta);
+          await saveAssetToDB(meta.key, dataUrl);
+          updateAllUI();
+          renderScholarPanel('science');
+          openAssetDBManager();
+          playTokSound('correct');
+          showToast(`${meta.label} 장착 완료!`);
+        } catch (_) {
+          showToast('이미지 처리 중 오류가 발생했습니다.');
+        }
+      }
+      pendingSingleAssetSlot = null;
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // 7. 학자 도감 & 캐릭터 스킨 상점
+    // =========================================================================
+    function renderScholarPanel(category) {
+      const prefix = category === 'science' ? 'sci' : 'hum';
+      const list = SCHOLARS_DB[category];
+      const ui = scholarUI[category];
+      const selected = list.find(s => s.id === ui.selectedId) || list[0];
+
+      const heroBox = document.getElementById(`${prefix}-hero-box`);
+      heroBox.className = `flex-[1.08] min-h-0 rounded-2xl border-2 border-slate-200 bg-gradient-to-b ${selected.heroBg} relative overflow-hidden flex flex-col items-center justify-center p-4 shadow-sm`;
+      document.getElementById(`${prefix}-hero-field`).textContent = selected.field;
+      document.getElementById(`${prefix}-hero-name`).textContent = selected.name;
+      document.getElementById(`${prefix}-hero-sub`).textContent = ui.mode === 'story' ? `${selected.name} · 서사 열람 중` : '학자 이미지';
+
+      const heroImg = document.getElementById(`${prefix}-hero-img`);
+      const heroSym = document.getElementById(`${prefix}-hero-symbol`);
+      const assetSrc = selected.assetKey ? loadedAssets[selected.assetKey] : '';
+      if (heroImg && assetSrc) {
+        heroImg.src = assetSrc;
+        heroImg.classList.remove('hidden');
+        heroSym.classList.add('hidden');
+      } else {
+        if (heroImg) heroImg.classList.add('hidden');
+        heroSym.textContent = selected.symbol;
+        heroSym.classList.remove('hidden');
+      }
+
+      const activeCls = 'w-9 h-8 rounded-xl border-2 border-slate-900 bg-slate-900 text-amber-300 flex items-center justify-center cursor-pointer';
+      const inactiveCls = 'w-9 h-8 rounded-xl border-2 border-slate-200 bg-white text-slate-600 flex items-center justify-center cursor-pointer';
+      document.getElementById(`btn-${prefix}-mode-list`).className = ui.mode === 'list' ? activeCls : inactiveCls;
+      document.getElementById(`btn-${prefix}-mode-story`).className = ui.mode === 'story' ? activeCls : inactiveCls;
+
+      const bottom = document.getElementById(`${prefix}-bottom-area`);
+      bottom.innerHTML = '';
+
+      if (ui.mode === 'list') {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-4 gap-2 items-start pt-0.5';
+        list.forEach(sc => {
+          const isClicked = ui.clickedId === sc.id;
+          const col = document.createElement('div');
+          col.className = 'flex flex-col items-center gap-1.5';
+          const tile = document.createElement('button');
+          tile.dataset.cr = 'true';
+          tile.className = `w-full aspect-square rounded-2xl border-2 flex items-center justify-center overflow-hidden p-1 shadow-2xs transition cursor-pointer ${
+            isClicked ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-200' : 'border-slate-200 bg-white'
+          }`;
+          const tSrc = sc.assetKey ? loadedAssets[sc.assetKey] : '';
+          tile.innerHTML = tSrc
+            ? `<img src="${tSrc}" class="w-full h-full object-contain pixelated"/>`
+            : `<span class="text-3xl">${sc.symbol}</span>`;
+          tile.addEventListener('click', () => {
+            if (window._justSwiped) return;
+            ui.selectedId = sc.id; ui.clickedId = sc.id;
+            renderScholarPanel(category);
+          });
+          col.appendChild(tile);
+
+          if (isClicked) {
+            const storyBtn = document.createElement('button');
+            storyBtn.dataset.cr = 'true';
+            storyBtn.className = 'w-full py-1.5 rounded-xl bg-slate-900 text-amber-300 text-[11px] font-black cursor-pointer';
+            storyBtn.textContent = '서사';
+            storyBtn.addEventListener('click', () => {
+              if (window._justSwiped) return;
+              ui.selectedId = sc.id; ui.mode = 'story';
+              renderScholarPanel(category);
+            });
+            col.appendChild(storyBtn);
+          }
+          grid.appendChild(col);
+        });
+        bottom.appendChild(grid);
+      } else {
+        const card = document.createElement('div');
+        card.className = 'flex-1 min-h-0 bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col justify-between gap-2.5';
+        card.innerHTML = `
+          <div class="flex-1 min-h-0 overflow-y-auto space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900">${selected.name}</span>
+              <span class="text-[10px] font-bold text-indigo-600">${selected.field}</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">${selected.narrative}</p>
+          </div>
+          <button data-cr="true" class="btn-exit-story w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0 cursor-pointer">설명 나가기</button>
+        `;
+        card.querySelector('.btn-exit-story').addEventListener('click', () => {
+          ui.mode = 'list';
+          renderScholarPanel(category);
+        });
+        bottom.appendChild(card);
+      }
+    }
+
+    ['science', 'humanities'].forEach(cat => {
+      const p = cat === 'science' ? 'sci' : 'hum';
+      document.getElementById(`btn-${p}-mode-list`).addEventListener('click', () => { scholarUI[cat].mode = 'list'; renderScholarPanel(cat); });
+      document.getElementById(`btn-${p}-mode-story`).addEventListener('click', () => { scholarUI[cat].mode = 'story'; renderScholarPanel(cat); });
+    });
+
+    function openSkinSelectScreen() {
+      previewSkinId = state.activeSkin;
+      renderSkinSelectScreen();
+      showView('skin-select');
+    }
+
+    function renderSkinSelectScreen() {
+      const leftList = document.getElementById('skin-left-list');
+      leftList.innerHTML = '';
+
+      [{ id: 'newton', title: '아이작 뉴턴' }, { id: 'wegener', title: '알프레드 베게너' }].forEach(grp => {
+        const skins = SKINS_DB.filter(s => s.scholarId === grp.id);
+        const wrap = document.createElement('div');
+        wrap.className = 'space-y-1.5';
+        wrap.innerHTML = `<div class="text-xs font-black text-slate-800 border-b border-slate-100 pb-1">${grp.title}</div>`;
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-3 gap-1.5';
+
+        skins.forEach(sk => {
+          const isSel = previewSkinId === sk.id;
+          const isOwned = state.unlockedSkins.includes(sk.id);
+          const isEq = state.activeSkin === sk.id;
+          const imgSrc = getSkinImageUrl(sk, 'default');
+          const slot = document.createElement('button');
+          slot.dataset.cr = 'true';
+          slot.className = `rounded-xl py-2 px-1 border-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${
+            isSel ? 'border-indigo-600 bg-indigo-50' : 'border-slate-200 bg-slate-50'
+          }`;
+          slot.innerHTML = `
+            ${imgSrc
+              ? `<img src="${imgSrc}" class="w-9 h-9 object-contain pixelated"/>`
+              : `<span class="text-xl font-black ${isOwned ? 'text-slate-900' : 'text-slate-400'}">${sk.symbol}</span>`}
+            <span class="text-[9px] font-extrabold text-slate-800 truncate w-full text-center">${sk.shortName}</span>
+            <span class="text-[8px] font-bold ${isEq ? 'text-emerald-600' : isOwned ? 'text-slate-500' : 'text-indigo-600'}">${isEq ? '장착중' : isOwned ? '보유' : `${sk.price}표점`}</span>
+          `;
+          slot.addEventListener('click', () => { previewSkinId = sk.id; renderSkinSelectScreen(); });
+          grid.appendChild(slot);
+        });
+        wrap.appendChild(grid);
+        leftList.appendChild(wrap);
+      });
+
+      const cur = SKINS_DB.find(s => s.id === previewSkinId) || SKINS_DB[0];
+      const owned = state.unlockedSkins.includes(cur.id);
+      const equipped = state.activeSkin === cur.id;
+      const pvImg = document.getElementById('skin-preview-img');
+      const pvSym = document.getElementById('skin-preview-symbol');
+      const curImgSrc = getSkinImageUrl(cur, 'default');
+
+      document.getElementById('skin-preview-box').className = `flex-[0.44] min-h-0 rounded-2xl border-2 flex flex-col items-center justify-center p-2 relative overflow-hidden ${cur.cardBg}`;
+      document.getElementById('skin-preview-tag').textContent = cur.tag;
+      if (curImgSrc) {
+        pvImg.src = curImgSrc;
+        pvImg.classList.remove('hidden');
+        pvSym.classList.add('hidden');
+      } else {
+        pvImg.classList.add('hidden');
+        pvSym.textContent = cur.symbol;
+        pvSym.classList.remove('hidden');
+      }
+      document.getElementById('skin-preview-name').textContent = cur.name;
+      document.getElementById('skin-detail-price').textContent = owned ? '보유' : `${cur.price}표점`;
+      document.getElementById('skin-detail-skill-name').textContent = cur.skillName;
+      document.getElementById('skin-detail-desc').textContent = cur.desc;
+      document.getElementById('skin-preview-theme-note').textContent = cur.themeNote;
+
+      const actBtn = document.getElementById('btn-skin-action');
+      if (equipped) {
+        actBtn.textContent = '장착 중 ✓';
+        actBtn.className = 'w-full py-2 rounded-xl bg-emerald-100 text-emerald-700 text-[11px] font-extrabold shrink-0 cursor-pointer';
+      } else if (owned) {
+        actBtn.textContent = '장착하기';
+        actBtn.className = 'w-full py-2 rounded-xl bg-slate-900 text-amber-300 text-[11px] font-extrabold shrink-0 cursor-pointer';
+      } else {
+        actBtn.textContent = `${cur.price}표점 해금`;
+        actBtn.className = 'w-full py-2 rounded-xl bg-indigo-600 text-white text-[11px] font-extrabold shrink-0 cursor-pointer';
+      }
+    }
+
+    document.getElementById('btn-skin-action').addEventListener('click', () => {
+      const cur = SKINS_DB.find(s => s.id === previewSkinId);
+      if (!cur || state.activeSkin === cur.id) return;
+      if (state.unlockedSkins.includes(cur.id)) {
+        state.activeSkin = cur.id;
+        lobbyFaceFrame = 'default';
+        saveState(); updateAllUI(); renderSkinSelectScreen();
+        showToast(`${cur.name} 장착 완료!`);
+        return;
+      }
+      if (state.pyojeom < cur.price) { showToast(`표점이 부족합니다. (필요: ${cur.price}표점)`); return; }
+      state.pyojeom -= cur.price;
+      state.unlockedSkins.push(cur.id);
+      state.activeSkin = cur.id;
+      lobbyFaceFrame = 'default';
+      saveState(); updateAllUI(); renderSkinSelectScreen();
+      playTokSound('correct');
+      showToast(`${cur.name} 해금 및 장착 완료!`);
+    });
+
+    // =========================================================================
+    // 8. 퀴즈 엔진 (개념형 Comment · 실전형 복습노트 자동 이동 · 28수능 25문항 40분)
+    // =========================================================================
+    function openUnitSelector(targetMode) {
+      const pool = getPool(targetMode === '개념형' ? 'concept' : 'rank');
+      const unitBtns = UNITS.map(u => {
+        const cnt = pool.filter(q => Number(q.unit) === u.id).length;
+        return `
+          <button data-cr="true" data-unit-id="${u.id}" class="btn-pick-unit w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-extrabold text-slate-800">${u.id}단원 · ${u.name}</span>
+            <span class="text-[10px] font-bold ${cnt > 0 ? 'text-indigo-600' : 'text-slate-400'}">${cnt}문항 →</span>
+          </button>
+        `;
+      }).join('');
+
+      const topBtn = targetMode === '실전형' ? `
+        <button data-cr="true" id="btn-pick-rank-all" class="w-full text-left px-3.5 py-3 rounded-xl bg-indigo-600 text-white flex items-center justify-between cursor-pointer shadow-sm">
+          <div>
+            <div class="text-xs font-black">🔥 전 단원 실전 3문항 랭크</div>
+            <div class="text-[10px] text-indigo-100 mt-0.5">전체 ${pool.length}문항 풀에서 3문항 랜덤 출제</div>
+          </div>
+          <span class="text-xs font-black">→</span>
+        </button>
+        <button data-cr="true" id="btn-pick-suneung28" class="w-full text-left px-3.5 py-3 rounded-xl bg-slate-900 text-amber-300 flex items-center justify-between cursor-pointer shadow-sm">
+          <div>
+            <div class="text-xs font-black">🎓 2028학년도 과학탐구영역 (실전 모의)</div>
+            <div class="text-[10px] text-slate-300 mt-0.5">전 단원 최대 25문항 · 40분 (★5×5 / ★4×13 / ★3×7)</div>
+          </div>
+          <span class="text-xs font-black">→</span>
+        </button>
+      ` : `
+        <button data-cr="true" id="btn-pick-all-concept" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer shadow-xs">
+          전 단원 랜덤 워밍업 시작 (${pool.length}문항)
+        </button>
+      `;
+
+      openModal(targetMode === '개념형' ? '📗 개념형 단원 선택' : '🔥 실전형 · 28수능 선택', `
+        <div class="space-y-2">
+          ${topBtn}
+          <div class="space-y-1.5 pt-1">${unitBtns}</div>
+        </div>
+      `);
+
+      if (targetMode === '개념형') {
+        document.getElementById('btn-pick-all-concept').addEventListener('click', () => { closeModal(); startConceptMode(null); });
+      } else {
+        document.getElementById('btn-pick-rank-all').addEventListener('click', () => { closeModal(); startRankMode(null); });
+        document.getElementById('btn-pick-suneung28').addEventListener('click', () => { closeModal(); startSuneung28Mode(); });
+      }
+
+      document.querySelectorAll('.btn-pick-unit').forEach(b => {
+        b.addEventListener('click', () => {
+          const uid = Number(b.dataset.unitId);
+          closeModal();
+          if (targetMode === '개념형') startConceptMode(uid);
+          else startRankMode(uid);
+        });
+      });
+    }
+
+    function clearQuizTimer() {
+      if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
+    }
+
+    // 복습노트 저장 (실전형·28수능·일일문제 모두 기록, 오답 별도 표기 / 개념형·시련 미저장)
+    function recordReviewNote(qObj, mode, isCorrect, category) {
+      if (mode === '개념형' || mode === '학자들의 시련' || mode === '복습 재도전') return;
+      // 같은 문항이 이미 있으면 최신 결과로 갱신
+      state.reviewNotes = state.reviewNotes.filter(r => r.qId !== qObj.id);
+      state.reviewNotes.unshift({
+        uid: 'rv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        qId: qObj.id,
+        mode,
+        isWrong: !isCorrect,
+        category: isCorrect ? '정답' : category,
+        fav: false,
+        solvedAt: getTodayKey(),
+        questionObj: qObj
+      });
+      saveState();
+    }
+
+    function startConceptMode(filterUnit = null) {
+      const allConcept = getPool('concept');
+      let pool = filterUnit ? allConcept.filter(q => Number(q.unit) === filterUnit) : allConcept;
+      if (pool.length === 0) {
+        pool = allConcept;
+        showToast('선택한 단원의 개념 문항이 없어 전 단원으로 시작합니다.');
+      }
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      activeQuiz = {
+        mode: '개념형',
+        queue: shuffled,
+        index: 0,
+        solvedInSession: 0,
+        infiniteMode: false,
+        answered: false,
+        selectedOption: null,
+        skillUsed: false,
+        gndMarks: []
+      };
+      showView('quiz');
+      renderCurrentQuestion();
+    }
+
+    function startRankMode(filterUnit = null) {
+      const allRank = getPool('rank');
+      let pool = filterUnit ? allRank.filter(q => Number(q.unit) === filterUnit) : allRank;
+      if (pool.length === 0) {
+        pool = allRank;
+        showToast('해당 단원의 실전 문항이 없어 전 단원으로 시작합니다.');
+      }
+
+      if (!filterUnit) {
+        let remIds = state.rankRemaining.filter(id => allRank.some(q => q.id === id));
+        if (remIds.length === 0) {
+          if (state.dailyRankSolved > 0) state.godOfExamTitle = true;
+          remIds = allRank.map(q => q.id);
+          state.rankRemaining = [...remIds];
+          saveState();
+        }
+        pool = remIds.map(id => allRank.find(q => q.id === id)).filter(Boolean);
+      }
+
+      const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+      activeQuiz = {
+        mode: '실전형',
+        queue: picked,
+        index: 0,
+        answered: false,
+        selectedOption: null,
+        useDrink: false,
+        skillUsed: false,
+        gndMarks: [],
+        sessionCorrect: 0,
+        sessionWrong: 0,
+        sessionScoreDelta: 0
+      };
+      showView('quiz');
+      renderCurrentQuestion();
+    }
+
+    // 2028학년도 과학탐구영역 (최대 25문항 · 40분 제한 · ★5×5, ★4×13, ★3×7 비율 우선 추출)
+    function startSuneung28Mode() {
+      const allRank = getPool('rank');
+      const pickByStar = (star, need, usedSet) => {
+        const cands = allRank.filter(q => q.stars === star && !usedSet.has(q.id)).sort(() => Math.random() - 0.5);
+        const chosen = cands.slice(0, need);
+        chosen.forEach(q => usedSet.add(q.id));
+        return chosen;
+      };
+      const used = new Set();
+      let queue = [
+        ...pickByStar(5, 5, used),
+        ...pickByStar(4, 13, used),
+        ...pickByStar(3, 7, used)
+      ];
+      if (queue.length < 25) {
+        const rest = allRank.filter(q => !used.has(q.id)).sort(() => Math.random() - 0.5);
+        queue = queue.concat(rest.slice(0, 25 - queue.length));
+      }
+      queue.sort(() => Math.random() - 0.5);
+
+      activeQuiz = {
+        mode: '28수능',
+        queue,
+        index: 0,
+        answered: false,
+        selectedOption: null,
+        useDrink: false,
+        skillUsed: false,
+        gndMarks: [],
+        globalTimeLeft: 40 * 60, // 40분
+        sessionCorrect: 0,
+        sessionWrong: 0,
+        sessionScoreDelta: 0
+      };
+      showView('quiz');
+      startGlobalExamTimer();
+      renderCurrentQuestion();
+    }
+
+    function startGlobalExamTimer() {
+      clearQuizTimer();
+      const timerBox = document.getElementById('quiz-timer-box');
+      timerBox.classList.remove('hidden');
+      const renderT = () => {
+        const s = Math.max(0, activeQuiz.globalTimeLeft);
+        timerBox.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      };
+      renderT();
+      quizTimerInterval = setInterval(() => {
+        if (!activeQuiz || activeQuiz.mode !== '28수능') { clearQuizTimer(); return; }
+        activeQuiz.globalTimeLeft--;
+        renderT();
+        if (activeQuiz.globalTimeLeft <= 0) {
+          clearQuizTimer();
+          finishRankSetSummary('40분 시험 시간이 종료되었습니다!');
+        }
+      }, 1000);
+    }
+
+    function startDailyQuiz(dateStr, isToday, isRetry = false) {
+      closeModal();
+      const dailyPool = getPool('daily');
+      const matched = dailyPool.find(q => q.date === dateStr) || dailyPool[Math.floor(Math.random() * dailyPool.length)] || STARTER_QUESTIONS[3];
+      activeQuiz = {
+        mode: '일일 문제',
+        dateStr, isToday, isRetry,
+        queue: [matched],
+        index: 0,
+        answered: false,
+        selectedOption: null,
+        skillUsed: false,
+        gndMarks: []
+      };
+      showView('quiz');
+      renderCurrentQuestion();
+    }
+
+    function startScholarsTrial() {
+      closeModal();
+      const pool = getPool('scholar');
+      activeQuiz = {
+        mode: '학자들의 시련',
+        queue: (pool.length > 0 ? pool : STARTER_QUESTIONS.filter(q => q.mode === 'scholar')).slice(0, 3),
+        index: 0,
+        answered: false,
+        selectedOption: null,
+        skillUsed: false,
+        gndMarks: []
+      };
+      showView('quiz');
+      renderCurrentQuestion();
+    }
+
+    function startSingleReviewQuiz(qObj) {
+      activeQuiz = {
+        mode: '복습 재도전',
+        queue: [qObj],
+        index: 0,
+        answered: false,
+        selectedOption: null,
+        skillUsed: false,
+        gndMarks: []
+      };
+      showView('quiz');
+      renderCurrentQuestion();
+    }
+
+    function updateQuizPet(mood = 'idle') {
+      const skin = SKINS_DB.find(s => s.id === state.activeSkin) || SKINS_DB[0];
+      const petImg = document.getElementById('quiz-pet-img');
+      const petSym = document.getElementById('quiz-pet-symbol');
+      const petBubble = document.getElementById('quiz-pet-bubble');
+      const src = getSkinImageUrl(skin, 'default');
+
+      if (src) {
+        petImg.src = src;
+        petImg.classList.remove('hidden');
+        petSym.classList.add('hidden');
+      } else {
+        petImg.classList.add('hidden');
+        petSym.textContent = skin.symbol;
+        petSym.classList.remove('hidden');
+      }
+
+      petBubble.textContent =
+        mood === 'ok' ? skin.petOk :
+        mood === 'fail' ? skin.petFail :
+        mood === 'skill' ? '스킬 발동!' : skin.petIdle;
+    }
+
+    function renderCurrentQuestion() {
+      if (activeQuiz.mode !== '28수능') clearQuizTimer();
+      const q = activeQuiz.queue[activeQuiz.index];
+      activeQuiz.answered = false;
+      activeQuiz.selectedOption = null;
+      activeQuiz.useDrink = false;
+      activeQuiz.skillUsed = false;
+      activeQuiz.gndMarks = (q.gnd || []).map(() => 0);
+
+      const skin = SKINS_DB.find(s => s.id === state.activeSkin) || SKINS_DB[0];
+      document.getElementById('quiz-body').className = `flex-1 overflow-y-auto p-3.5 space-y-3 ${skin.quizTheme}`;
+      updateQuizPet('idle');
+
+      if (activeQuiz.mode === '실전형') {
+        state.activeRankSession = { qId: q.id, stars: q.stars || 3 };
+        saveState();
+      }
+
+      document.getElementById('quiz-mode-badge').textContent = activeQuiz.mode;
+      document.getElementById('quiz-progress-text').textContent =
+        activeQuiz.mode === '개념형'
+          ? `${activeQuiz.solvedInSession + 1}문항째`
+          : `${activeQuiz.index + 1} / ${activeQuiz.queue.length}`;
+
+      const starBadge = document.getElementById('quiz-star-badge');
+      if (q.stars) {
+        starBadge.textContent = '★'.repeat(q.stars);
+        starBadge.classList.remove('hidden');
+      } else {
+        starBadge.classList.add('hidden');
+      }
+
+      const unitObj = UNITS.find(u => u.id === Number(q.unit));
+      document.getElementById('quiz-unit-label').textContent = q.scholar
+        ? `학자 · ${q.scholar}`
+        : unitObj ? `${unitObj.id}단원 · ${unitObj.name}` : '통합과학';
+
+      // 고유 스킬 버튼 (신의 지성을 하사받은 자 / 천문학자 베게너만!)
+      const skillBtn = document.getElementById('btn-skin-skill');
+      const skillOut = document.getElementById('quiz-skill-output');
+      skillOut.classList.add('hidden');
+      skillOut.innerHTML = '';
+      if (skin.skillId && ((skin.skillId === 'divine_intellect' && q.skillFormulaC) || (skin.skillId === 'star_in_ice' && q.skillConditionTable))) {
+        skillBtn.classList.remove('hidden');
+        skillBtn.classList.add('inline-flex');
+        document.getElementById('quiz-skill-btn-label').textContent =
+          skin.skillId === 'divine_intellect' ? '신의 지성(ㄷ식)' : '얼음 속 별(조건표)';
+      } else {
+        skillBtn.classList.add('hidden');
+        skillBtn.classList.remove('inline-flex');
+      }
+
+      // 드링크 버튼
+      const drinkBtn = document.getElementById('btn-use-drink');
+      if (activeQuiz.mode === '실전형' || activeQuiz.mode === '28수능') {
+        drinkBtn.classList.remove('hidden');
+        drinkBtn.classList.add('inline-flex');
+        document.getElementById('quiz-drink-state').textContent = 'OFF';
+        drinkBtn.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-indigo-200 bg-white text-[10px] font-bold text-indigo-700 cursor-pointer';
+      } else {
+        drinkBtn.classList.add('hidden');
+        drinkBtn.classList.remove('inline-flex');
+      }
+
+      document.getElementById('btn-quiz-retreat').textContent = activeQuiz.mode === '실전형' ? '중퇴(-23)' : '나가기';
+      document.getElementById('quiz-question-text').textContent = q.question;
+
+      const mediaBox = document.getElementById('quiz-media-box');
+      if (q.mediaHtml) { mediaBox.innerHTML = q.mediaHtml; mediaBox.classList.remove('hidden'); }
+      else { mediaBox.innerHTML = ''; mediaBox.classList.add('hidden'); }
+
+      // ㄱㄴㄷ 보기
+      const gndBox = document.getElementById('quiz-gnd-box');
+      const gndList = document.getElementById('quiz-gnd-list');
+      if (Array.isArray(q.gnd) && q.gnd.length > 0) {
+        gndBox.classList.remove('hidden');
+        gndList.innerHTML = '';
+        q.gnd.forEach((line, idx) => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full text-left p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 leading-relaxed flex items-start gap-2 cursor-pointer transition';
+          row.innerHTML = `<span class="gnd-mark w-5 h-5 rounded-md border border-slate-300 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5 text-slate-300">-</span><span class="flex-1">${escapeHtml(line)}</span>`;
+          row.addEventListener('click', () => {
+            playTokSound('tok');
+            activeQuiz.gndMarks[idx] = (activeQuiz.gndMarks[idx] + 1) % 3;
+            const m = activeQuiz.gndMarks[idx];
+            const b = row.querySelector('.gnd-mark');
+            if (m === 1) {
+              b.textContent = 'O'; b.className = 'gnd-mark w-5 h-5 rounded-md bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5';
+              row.classList.add('border-emerald-300', 'bg-emerald-50/40'); row.classList.remove('border-rose-300', 'bg-rose-50/40');
+            } else if (m === 2) {
+              b.textContent = 'X'; b.className = 'gnd-mark w-5 h-5 rounded-md bg-rose-500 text-white text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5';
+              row.classList.add('border-rose-300', 'bg-rose-50/40'); row.classList.remove('border-emerald-300', 'bg-emerald-50/40');
+            } else {
+              b.textContent = '-'; b.className = 'gnd-mark w-5 h-5 rounded-md border border-slate-300 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5 text-slate-300';
+              row.classList.remove('border-emerald-300', 'bg-emerald-50/40', 'border-rose-300', 'bg-rose-50/40');
+            }
+          });
+          gndList.appendChild(row);
+        });
+      } else {
+        gndBox.classList.add('hidden');
+      }
+
+      // 선택지 및 [정답으로 입력하기]
+      const optBox = document.getElementById('quiz-options-box');
+      const confirmBtn = document.getElementById('btn-confirm-answer');
+      optBox.innerHTML = '';
+      document.getElementById('quiz-result-box').classList.add('hidden');
+
+      if (q.type === 'OX') {
+        confirmBtn.classList.add('hidden');
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-2 gap-3 pt-1';
+        ['O', 'X'].forEach(val => {
+          const btn = document.createElement('button');
+          btn.dataset.cr = 'true';
+          btn.className = `py-5 rounded-2xl border-2 font-black text-2xl shadow-xs cursor-pointer transition ${
+            val === 'O' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'
+          }`;
+          btn.textContent = val;
+          btn.addEventListener('click', () => handleAnswerSubmit(val));
+          grid.appendChild(btn);
+        });
+        optBox.appendChild(grid);
+      } else if (q.type === 'SHORT') {
+        confirmBtn.classList.add('hidden');
+        optBox.innerHTML = `
+          <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-3 text-center">
+            <div class="text-[10px] font-bold text-indigo-600">초성 힌트</div>
+            <div class="text-lg font-black tracking-widest text-slate-900 mt-0.5">${escapeHtml(q.initialHint || '')}</div>
+          </div>
+          <div class="flex gap-2">
+            <input id="short-ans-input" type="text" placeholder="정답 입력..." class="flex-1 rounded-xl border-2 border-slate-300 px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-600"/>
+            <button data-cr="true" id="btn-submit-short" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black cursor-pointer">입력</button>
+          </div>
+        `;
+        document.getElementById('btn-submit-short').addEventListener('click', () => {
+          const val = (document.getElementById('short-ans-input').value || '').trim();
+          if (!val) return;
+          handleAnswerSubmit(val);
+        });
+      } else {
+        confirmBtn.classList.remove('hidden');
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = '선지를 선택한 뒤 눌러주세요';
+
+        (q.options || []).forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.dataset.cr = 'true';
+          btn.dataset.optIdx = String(idx);
+          btn.className = 'quiz-opt-btn w-full text-left px-4 py-3 rounded-2xl border-2 border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-800 transition cursor-pointer';
+          btn.textContent = optText;
+          btn.addEventListener('click', () => {
+            if (activeQuiz.answered) return;
+            activeQuiz.selectedOption = idx;
+            optBox.querySelectorAll('.quiz-opt-btn').forEach(b => {
+              const sel = Number(b.dataset.optIdx) === idx;
+              b.className = `quiz-opt-btn w-full text-left px-4 py-3 rounded-2xl border-2 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                sel ? 'border-indigo-600 bg-indigo-50 text-indigo-950 shadow-xs' : 'border-slate-200 bg-white text-slate-800'
+              }`;
+            });
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = `정답으로 입력하기 (${optText})`;
+          });
+          optBox.appendChild(btn);
+        });
+      }
+
+      // 개별 문항 타이머 (실전형 / 일일문제)
+      const timerBox = document.getElementById('quiz-timer-box');
+      if (activeQuiz.mode === '실전형' || activeQuiz.mode === '일일 문제') {
+        let left = q.timeLimit || (activeQuiz.mode === '일일 문제' ? 300 : 150);
+        timerBox.classList.remove('hidden');
+        const tick = () => {
+          timerBox.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+        };
+        tick();
+        quizTimerInterval = setInterval(() => {
+          left--; tick();
+          if (left <= 0) { clearQuizTimer(); handleAnswerSubmit('__TIMEOUT__'); }
+        }, 1000);
+      } else if (activeQuiz.mode !== '28수능') {
+        timerBox.classList.add('hidden');
+      }
+
+      document.getElementById('quiz-body').scrollTop = 0;
+    }
+
+    document.getElementById('btn-confirm-answer').addEventListener('click', () => {
+      if (!activeQuiz || activeQuiz.answered || activeQuiz.selectedOption === null) return;
+      handleAnswerSubmit(activeQuiz.selectedOption);
+    });
+
+    document.getElementById('btn-skin-skill').addEventListener('click', () => {
+      if (!activeQuiz || activeQuiz.skillUsed) return;
+      const q = activeQuiz.queue[activeQuiz.index];
+      const skin = SKINS_DB.find(s => s.id === state.activeSkin);
+      if (!skin || !skin.skillId) return;
+      activeQuiz.skillUsed = true;
+      updateQuizPet('skill');
+      const out = document.getElementById('quiz-skill-output');
+      if (skin.skillId === 'divine_intellect' && q.skillFormulaC) {
+        out.className = 'rounded-2xl border-2 border-amber-300 bg-amber-50/95 p-3 space-y-1.5 shadow-xs';
+        out.innerHTML = `<div class="text-[11px] font-black text-amber-900">✦ [신의 지성을 하사받은 자] 발동!</div><div class="text-xs font-extrabold text-slate-900 bg-white rounded-xl px-3 py-2 border border-amber-200">ㄷ 선지 핵심 식: ${escapeHtml(q.skillFormulaC)}</div>`;
+      } else if (skin.skillId === 'star_in_ice' && q.skillConditionTable) {
+        const rows = q.skillConditionTable.map(r => `<tr><td class="border border-sky-200 bg-sky-50 px-2 py-1 font-extrabold text-sky-900 w-28">${escapeHtml(r[0])}</td><td class="border border-sky-200 bg-white px-2 py-1 text-slate-800">${escapeHtml(r[1])}</td></tr>`).join('');
+        out.className = 'rounded-2xl border-2 border-sky-300 bg-sky-50/95 p-3 space-y-1.5 shadow-xs';
+        out.innerHTML = `<div class="text-[11px] font-black text-sky-900">❄️ [얼음 속 별] 발동 — 발문 조건 정리 표</div><table class="w-full text-[11px] border-collapse">${rows}</table>`;
+      }
+      out.classList.remove('hidden');
+      playTokSound('correct');
+    });
+
+    function handleAnswerSubmit(selected) {
+      if (!activeQuiz || activeQuiz.answered) return;
+      activeQuiz.answered = true;
+      if (activeQuiz.mode !== '28수능') clearQuizTimer();
+      document.getElementById('btn-confirm-answer').classList.add('hidden');
+
+      const q = activeQuiz.queue[activeQuiz.index];
+      const isTimeout = selected === '__TIMEOUT__';
+      const isCorrect = !isTimeout && (q.type === 'SHORT'
+        ? String(selected).replace(/\s+/g, '') === String(q.answer).replace(/\s+/g, '')
+        : selected === q.answer);
+      const gradeInfo = getGradeInfo(state.rawScore);
+
+      updateQuizPet(isCorrect ? 'ok' : 'fail');
+
+      if (activeQuiz.mode === '실전형' || activeQuiz.mode === '28수능') {
+        state.activeRankSession = null;
+        state.rankRemaining = state.rankRemaining.filter(id => id !== q.id);
+        state.dailyRankSolved++;
+        if (isCorrect) activeQuiz.sessionCorrect++; else activeQuiz.sessionWrong++;
+      }
+      if (activeQuiz.mode === '개념형') {
+        activeQuiz.solvedInSession++;
+        state.dailyConceptSolved++;
+      }
+
+      // 복습노트 자동 기록 (실전형·28수능·일일문제만! 개념형은 미이동)
+      const failCat = isTimeout ? '시간 초과' : '실수';
+      recordReviewNote(q, activeQuiz.mode, isCorrect, failCat);
+
+      let msg = '';
+      if (isCorrect) {
+        playTokSound('correct');
+        if (activeQuiz.mode === '실전형' || activeQuiz.mode === '28수능') {
+          const gain = q.stars === 5 ? 30 : q.stars === 4 ? 27 : 26;
+          state.rawScore += gain;
+          activeQuiz.sessionScoreDelta += gain;
+          msg = `정답! 원점수 +${gain}점`;
+        } else if (activeQuiz.mode === '일일 문제') {
+          state.dailyClearedDates[activeQuiz.dateStr] = true;
+          const base = activeQuiz.isToday ? 100 : 10;
+          const passBonus = activeQuiz.isToday ? 170 : 17;
+          const finalEarned = Math.round((state.aiPass && !activeQuiz.isRetry ? passBonus : base) * gradeInfo.bonusRate);
+          state.pyojeom += finalEarned;
+          msg = `일일 문제 클리어! +${finalEarned}표점`;
+        } else if (activeQuiz.mode === '학자들의 시련') {
+          state.pyojeom += 50;
+          msg = '정답! 학자들의 시련 보상 +50표점!';
+        } else {
+          msg = '정답입니다!';
+        }
+      } else {
+        playTokSound('wrong');
+        if (activeQuiz.mode === '실전형' || activeQuiz.mode === '28수능') {
+          const loss = q.stars === 3 ? 26 : 25;
+          if (activeQuiz.useDrink && state.drinks > 0) {
+            state.drinks--;
+            msg = `${failCat}! ⚡ 에너지 드링크로 하락(-${loss}) 방어!`;
+          } else {
+            state.rawScore = Math.max(0, state.rawScore - loss);
+            activeQuiz.sessionScoreDelta -= loss;
+            msg = `${failCat}! 원점수 -${loss}점 (복습노트 오답 표기)`;
+          }
+        } else if (activeQuiz.mode === '학자들의 시련') {
+          msg = '아쉽습니다! 오답 시 0표점';
+        } else {
+          msg = `${failCat}입니다. 아래 제작자 Comment를 확인해 보세요!`;
+        }
+      }
+
+      saveState();
+      updateAllUI();
+
+      // 결과 UI 분기:
+      // 1) 개념형 → Comment 칸을 띄우고 클릭 시 해설 표시 (복습노트 미이동)
+      // 2) 실전형/28수능 → 해설을 바로 표기하지 않음 (복습노트 열람 시 표기)
+      // 3) 일일/시련/복습 재도전 → 해설 표시
+      const resBox = document.getElementById('quiz-result-box');
+      const resHeader = document.getElementById('quiz-result-header');
+      const commentWrap = document.getElementById('quiz-comment-wrap');
+      const commentBody = document.getElementById('quiz-comment-body');
+      const expText = document.getElementById('quiz-explanation-text');
+      const rankHint = document.getElementById('quiz-rank-review-hint');
+      const resActions = document.getElementById('quiz-result-actions');
+
+      resBox.className = `rounded-2xl border p-4 space-y-2.5 ${isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`;
+      resHeader.className = `text-sm font-extrabold ${isCorrect ? 'text-emerald-800' : 'text-rose-800'}`;
+      resHeader.textContent = msg;
+
+      commentWrap.classList.add('hidden');
+      commentBody.classList.add('hidden');
+      expText.classList.add('hidden');
+      rankHint.classList.add('hidden');
+
+      if (activeQuiz.mode === '개념형') {
+        commentWrap.classList.remove('hidden');
+        document.getElementById('comment-btn-label').textContent = isCorrect
+          ? 'Comment (제작자 해설 열기)'
+          : 'Comment — 오답 해설을 꼭 확인해 보세요!';
+        document.getElementById('comment-arrow').textContent = '▾';
+        commentBody.textContent = q.explanation || '해설이 없습니다.';
+      } else if (activeQuiz.mode === '실전형' || activeQuiz.mode === '28수능') {
+        rankHint.classList.remove('hidden');
+      } else {
+        expText.textContent = q.explanation || '';
+        expText.classList.remove('hidden');
+      }
+
+      resActions.innerHTML = '';
+
+      if (activeQuiz.mode === '일일 문제' && isCorrect && (!state.aiPass || activeQuiz.isRetry)) {
+        const extra = activeQuiz.isToday ? (activeQuiz.isRetry ? 70 : 50) : (activeQuiz.isRetry ? 7 : 5);
+        const total = activeQuiz.isToday ? (activeQuiz.isRetry ? 170 : 150) : (activeQuiz.isRetry ? 17 : 15);
+        const adBtn = document.createElement('button');
+        adBtn.dataset.cr = 'true';
+        adBtn.className = 'w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black cursor-pointer';
+        adBtn.textContent = `🎬 광고 시청 시 총 ${total}표점 획득 (+${extra}표점 추가!)`;
+        adBtn.addEventListener('click', () => simulateAdReward(extra, `광고 보너스 +${extra}표점 획득!`, () => showView('hub')));
+        resActions.appendChild(adBtn);
+      }
+
+      if (activeQuiz.mode === '일일 문제' && !isCorrect && state.aiPass && !activeQuiz.isRetry && !state.dailyRetriedDates[activeQuiz.dateStr]) {
+        const retryBtn = document.createElement('button');
+        retryBtn.dataset.cr = 'true';
+        retryBtn.className = 'w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-black cursor-pointer';
+        retryBtn.textContent = '👓 AI 안경 패스 [재수 시스템] 1회 재도전!';
+        retryBtn.addEventListener('click', () => {
+          state.dailyRetriedDates[activeQuiz.dateStr] = true;
+          saveState();
+          startDailyQuiz(activeQuiz.dateStr, activeQuiz.isToday, true);
+        });
+        resActions.appendChild(retryBtn);
+      }
+
+      const hasNext = activeQuiz.index + 1 < activeQuiz.queue.length;
+      const nextBtn = document.createElement('button');
+      nextBtn.dataset.cr = 'true';
+      nextBtn.className = 'w-full py-2.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold cursor-pointer';
+      nextBtn.textContent = hasNext ? '다음 문항 →' : (activeQuiz.mode === '실전형' || activeQuiz.mode === '28수능' ? '결과 확인 및 복습노트 →' : '완료하고 돌아가기');
+
+      nextBtn.addEventListener('click', () => {
+        if (activeQuiz.mode === '개념형' && activeQuiz.solvedInSession === 5 && !activeQuiz.infiniteMode) {
+          openModal('개념형 5문항 완료!', `
+            <p class="text-xs text-slate-600">워밍업 5문항을 완료했습니다. 계속 도전하시겠습니까?</p>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button data-cr="true" id="btn-c-more" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">개념 마스터(지속)</button>
+              <button data-cr="true" id="btn-c-rank" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">실전형 풀러가기</button>
+            </div>
+          `);
+          document.getElementById('btn-c-more').addEventListener('click', () => { closeModal(); activeQuiz.infiniteMode = true; advanceConcept(); });
+          document.getElementById('btn-c-rank').addEventListener('click', () => { closeModal(); startRankMode(null); });
+          return;
+        }
+        if (activeQuiz.mode === '개념형') { advanceConcept(); return; }
+        if (hasNext) { activeQuiz.index++; renderCurrentQuestion(); return; }
+        if (activeQuiz.mode === '실전형' || activeQuiz.mode === '28수능') {
+          clearQuizTimer();
+          finishRankSetSummary(`${activeQuiz.mode} 세트를 완료했습니다!`);
+        } else {
+          showView(activeQuiz.mode === '복습 재도전' ? 'review' : 'hub');
+        }
+      });
+      resActions.appendChild(nextBtn);
+
+      resBox.classList.remove('hidden');
+      resBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function finishRankSetSummary(headline) {
+      const delta = activeQuiz.sessionScoreDelta || 0;
+      const sign = delta >= 0 ? `+${delta}` : `${delta}`;
+      openModal('🏁 실전 풀이 완료', `
+        <div class="text-center space-y-3 py-1">
+          <div class="text-xs font-bold text-slate-500">${headline}</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-2.5">
+              <div class="text-[10px] text-emerald-700 font-bold">정답</div>
+              <div class="text-lg font-black text-emerald-800">${activeQuiz.sessionCorrect}</div>
+            </div>
+            <div class="rounded-2xl bg-rose-50 border border-rose-200 p-2.5">
+              <div class="text-[10px] text-rose-700 font-bold">오답</div>
+              <div class="text-lg font-black text-rose-800">${activeQuiz.sessionWrong}</div>
+            </div>
+            <div class="rounded-2xl bg-slate-900 p-2.5">
+              <div class="text-[10px] text-slate-300 font-bold">원점수</div>
+              <div class="text-lg font-black text-amber-300">${sign}</div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            방금 푼 문항이 <strong>복습노트</strong>로 이동했습니다.<br/>복습노트에서 원하는 문항의 해설을 열람해 보세요!
+          </p>
+          <div class="space-y-2 pt-1">
+            <button data-cr="true" id="btn-go-review-now" class="w-full py-3 rounded-xl bg-indigo-600 text-white text-xs font-black cursor-pointer shadow-sm">
+              📖 복습노트로 이동해 해설 보기
+            </button>
+            <button data-cr="true" id="btn-go-lobby-now" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">
+              로비로 돌아가기
+            </button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btn-go-review-now').addEventListener('click', () => {
+        closeModal();
+        renderReviewNotes();
+        showView('review');
+      });
+      document.getElementById('btn-go-lobby-now').addEventListener('click', () => {
+        closeModal();
+        showView('hub');
+      });
+    }
+
+    function advanceConcept() {
+      if (activeQuiz.index + 1 < activeQuiz.queue.length) {
+        activeQuiz.index++;
+        renderCurrentQuestion();
+      } else {
+        activeQuiz.queue = [...getPool('concept')].sort(() => Math.random() - 0.5);
+        activeQuiz.index = 0;
+        renderCurrentQuestion();
+      }
+    }
+
+    // 개념형 제작자 Comment 토글
+    document.getElementById('btn-toggle-comment').addEventListener('click', () => {
+      const body = document.getElementById('quiz-comment-body');
+      const arrow = document.getElementById('comment-arrow');
+      const isHidden = body.classList.toggle('hidden');
+      arrow.textContent = isHidden ? '▾' : '▴';
+    });
+
+    document.getElementById('btn-quiz-retreat').addEventListener('click', () => {
+      clearQuizTimer();
+      if (!activeQuiz) { showView('hub'); return; }
+      const q = activeQuiz.queue[activeQuiz.index];
+      if (activeQuiz.mode === '실전형' && !activeQuiz.answered) {
+        state.rawScore = Math.max(0, state.rawScore - 23);
+        state.activeRankSession = null;
+        state.rankRemaining = state.rankRemaining.filter(id => id !== q.id);
+        recordReviewNote(q, '실전형', false, '깊은 잠');
+        saveState(); updateAllUI();
+        showToast('전략적 중퇴! 원점수 -23점 · 복습노트 [오답: 깊은 잠] 기록');
+      } else if (activeQuiz.mode === '일일 문제' && !activeQuiz.answered) {
+        recordReviewNote(q, '일일 문제', false, '깊은 잠');
+        saveState(); updateAllUI();
+        showToast('도전 포기! 복습노트 [오답: 깊은 잠] 기록');
+      }
+      showView(activeQuiz.mode === '복습 재도전' ? 'review' : 'hub');
+    });
+
+    document.getElementById('btn-use-drink').addEventListener('click', () => {
+      if (!activeQuiz || activeQuiz.answered) return;
+      if (state.drinks <= 0) { showToast('에너지 드링크가 부족합니다!'); return; }
+      activeQuiz.useDrink = !activeQuiz.useDrink;
+      const btn = document.getElementById('btn-use-drink');
+      document.getElementById('quiz-drink-state').textContent = activeQuiz.useDrink ? 'ON' : 'OFF';
+      btn.className = activeQuiz.useDrink
+        ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-indigo-600 bg-indigo-600 text-[10px] font-extrabold text-white cursor-pointer'
+        : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-indigo-200 bg-white text-[10px] font-bold text-indigo-700 cursor-pointer';
+    });
+
+    // =========================================================================
+    // 9. 복습노트 렌더링 (오답 별도 표기 + 열람 버튼 클릭 시에만 해설 표기)
+    // =========================================================================
+    function renderReviewNotes() {
+      const box = document.getElementById('review-list');
+      const filtered = state.reviewNotes.filter(r => {
+        if (reviewFilter === 'wrong') return r.isWrong;
+        if (reviewFilter === 'correct') return !r.isWrong;
+        if (reviewFilter === 'fav') return r.fav;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400 leading-relaxed">저장된 복습 문항이 없습니다.<br/>실전형 문제를 풀면 자동으로 이곳에 기록됩니다!</div>`;
+        return;
+      }
+
+      box.innerHTML = '';
+      filtered.forEach(item => {
+        const q = item.questionObj;
+        const ansLabel = q.type === 'OX' ? q.answer : (q.options && q.options[q.answer]) || q.answer;
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border-2 p-3.5 space-y-2.5 shadow-2xs ${
+          item.isWrong ? 'border-rose-200' : 'border-slate-200'
+        }`;
+
+        const statusBadge = item.isWrong
+          ? `<span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black">❌ 오답 (${item.category})</span>`
+          : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">✅ 정답</span>`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${statusBadge}
+              <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${item.mode}</span>
+              ${q.stars ? `<span class="text-[10px] font-bold text-amber-600">${'★'.repeat(q.stars)}</span>` : ''}
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button data-cr="true" class="btn-rf px-2 py-1 rounded-lg text-xs cursor-pointer ${item.fav ? 'bg-amber-100 text-amber-600' : 'bg-slate-100 text-slate-400'}">${item.fav ? '★' : '☆'}</button>
+              <button data-cr="true" class="btn-rd px-2 py-1 rounded-lg bg-slate-100 text-rose-500 text-[10px] font-bold cursor-pointer">삭제</button>
+            </div>
+          </div>
+
+          <p class="text-xs font-bold text-slate-800 leading-relaxed line-clamp-3">${escapeHtml(q.question)}</p>
+
+          <!-- 열람 클릭 시에만 해설·정답 표시 -->
+          <div class="rv-exp-panel hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+            ${q.mediaHtml ? `<div class="bg-white rounded-lg p-2 border border-slate-200 overflow-x-auto">${q.mediaHtml}</div>` : ''}
+            ${(q.gnd && q.gnd.length) ? `<div class="text-[11px] text-slate-700 space-y-0.5 bg-white p-2 rounded-lg border border-slate-200">${q.gnd.map(l => `<div>${escapeHtml(l)}</div>`).join('')}</div>` : ''}
+            <div class="text-xs font-black text-indigo-700">정답: ${escapeHtml(ansLabel)}</div>
+            <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(q.explanation || '해설이 없습니다.')}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button data-cr="true" class="btn-rv-open py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-black cursor-pointer">📖 해설 열람하기</button>
+            <button data-cr="true" class="btn-rv-retry py-2 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold cursor-pointer">🔁 다시 풀기</button>
+          </div>
+        `;
+
+        card.querySelector('.btn-rv-open').addEventListener('click', (e) => {
+          const panel = card.querySelector('.rv-exp-panel');
+          const closed = panel.classList.toggle('hidden');
+          e.currentTarget.textContent = closed ? '📖 해설 열람하기' : '📖 해설 접기';
+        });
+        card.querySelector('.btn-rf').addEventListener('click', () => { item.fav = !item.fav; saveState(); renderReviewNotes(); });
+        card.querySelector('.btn-rd').addEventListener('click', () => {
+          state.reviewNotes = state.reviewNotes.filter(x => x.uid !== item.uid);
+          saveState(); updateAllUI(); renderReviewNotes();
+        });
+        card.querySelector('.btn-rv-retry').addEventListener('click', () => startSingleReviewQuiz(q));
+        box.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.rv-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        reviewFilter = tab.dataset.rvFilter;
+        document.querySelectorAll('.rv-tab').forEach(t => {
+          const on = t.dataset.rvFilter === reviewFilter;
+          t.className = `rv-tab px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${
+            on ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'
+          }`;
+        });
+        renderReviewNotes();
+      });
+    });
+
+    // =========================================================================
+    // 10. 실시간 스와이프 · 모달 · 버튼 이벤트 연결
+    // =========================================================================
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeModal(); });
+    document.querySelectorAll('.btn-back-hub').forEach(b => b.addEventListener('click', () => showView('hub')));
+    document.getElementById('btn-skin-close-x').addEventListener('click', () => showView('hub'));
+    document.getElementById('btn-open-assets-top').addEventListener('click', openAssetDBManager);
+
+    document.querySelectorAll('.hub-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchHubTab(btn.dataset.hubTab, true));
+    });
+
+    // 클래시 로얄식 실시간 스와이프
+    (function initSwipe() {
+      const area = document.getElementById('hub-swipe-area');
+      const track = document.getElementById('hub-track');
+      let dragging = false, lockedAxis = null, startX = 0, startY = 0, currentDx = 0, width = 380;
+
+      const onStart = (x, y) => {
+        dragging = true; lockedAxis = null; startX = x; startY = y; currentDx = 0;
+        width = area.clientWidth || 380; window._justSwiped = false;
+      };
+      const onMove = (x, y, e) => {
+        if (!dragging) return;
+        const dx = x - startX, dy = y - startY;
+        if (!lockedAxis) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          lockedAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+          if (lockedAxis === 'x') track.classList.remove('hub-track-smooth');
+        }
+        if (lockedAxis !== 'x') return;
+        if (e && e.cancelable) e.preventDefault();
+        let eff = dx;
+        if ((currentHubIndex === 0 && dx > 0) || (currentHubIndex === 2 && dx < 0)) eff = dx * 0.25;
+        currentDx = eff;
+        track.style.transform = `translate3d(${-currentHubIndex * width + eff}px, 0, 0)`;
+      };
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (lockedAxis === 'x') {
+          if (Math.abs(currentDx) > 10) { window._justSwiped = true; setTimeout(() => { window._justSwiped = false; }, 120); }
+          const th = width * 0.2;
+          let target = currentHubIndex;
+          if (currentDx < -th && currentHubIndex < 2) target++;
+          else if (currentDx > th && currentHubIndex > 0) target--;
+          switchHubTab(HUB_TABS[target], true);
+        }
+        lockedAxis = null;
+      };
+
+      area.addEventListener('touchstart', (e) => onStart(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+      area.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+      area.addEventListener('touchend', onEnd);
+      area.addEventListener('touchcancel', onEnd);
+      area.addEventListener('mousedown', (e) => { if (e.button === 0) onStart(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY, e));
+      window.addEventListener('mouseup', onEnd);
+    })();
+
+    // 로비 중앙 캐릭터 탭: 3연타 돌던지기 / 단타 표정 반응
+    document.getElementById('lobby-char-stage').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      const skin = SKINS_DB.find(s => s.id === state.activeSkin);
+      if (skin && skin.id === 'newton-default') {
+        lobbyTapCount++;
+        clearTimeout(lobbyTapReset);
+        lobbyTapReset = setTimeout(() => { lobbyTapCount = 0; }, 1400);
+        if (lobbyTapCount >= 3) {
+          lobbyTapCount = 0;
+          triggerLobbyRockThrow();
+          return;
+        }
+        if (loadedAssets.newton_closed || loadedAssets.newton_laser) {
+          lobbyFaceFrame = lobbyTapCount === 2 && loadedAssets.newton_laser ? 'laser' : (loadedAssets.newton_closed ? 'closed' : 'laser');
+          renderLobbyCharacter();
+          setTimeout(() => { lobbyFaceFrame = 'default'; renderLobbyCharacter(); }, 1800);
+        }
+      }
+      playTokSound('tok');
+    });
+
+    document.getElementById('btn-open-skin-select').addEventListener('click', () => { if (!window._justSwiped) openSkinSelectScreen(); });
+    document.getElementById('btn-sci-to-skins').addEventListener('click', () => { if (!window._justSwiped) openSkinSelectScreen(); });
+    document.getElementById('btn-shop-to-skins').addEventListener('click', openSkinSelectScreen);
+    document.getElementById('btn-mode-concept').addEventListener('click', () => { if (!window._justSwiped) openUnitSelector('개념형'); });
+    document.getElementById('btn-mode-rank').addEventListener('click', () => { if (!window._justSwiped) openUnitSelector('실전형'); });
+    document.getElementById('btn-open-review').addEventListener('click', () => { if (!window._justSwiped) { renderReviewNotes(); showView('review'); } });
+    document.getElementById('btn-open-shop-top').addEventListener('click', () => { updateAllUI(); showView('shop'); });
+    document.getElementById('btn-tip-bar').addEventListener('click', () => { if (!window._justSwiped) { tipIndex = (tipIndex + 1) % LOBBY_TIPS.length; updateAllUI(); } });
+
+    // 출석체크
+    document.getElementById('btn-attendance').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      const today = getTodayKey();
+      const attended = state.lastAttendDate === today;
+      const streak = state.attendStreak || 0;
+      const nextDay = attended ? streak : (streak % 7) + 1;
+      const g = getGradeInfo(state.rawScore);
+
+      let gridHtml = '<div class="grid grid-cols-3 gap-2">';
+      for (let d = 1; d <= 6; d++) {
+        const done = attended ? d <= streak : d <= (streak % 7);
+        gridHtml += `<div class="rounded-2xl border-2 p-2.5 flex flex-col items-center ${done ? 'bg-emerald-50 border-emerald-300 text-emerald-700' : (!attended && d === nextDay) ? 'bg-amber-50 border-amber-400 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-400'}"><span class="text-[10px] font-extrabold">${d}일차</span><span class="text-sm font-black">${done ? '✓' : '+50'}</span><span class="text-[9px] font-bold">표점</span></div>`;
+      }
+      gridHtml += '</div>';
+      const finalReward = Math.round((nextDay === 7 ? 150 : 50) * g.bonusRate);
+      openModal('✅ 7일 출석체크 보드', `
+        <div class="space-y-3">
+          ${gridHtml}
+          <div class="rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-100 to-yellow-50 p-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2"><span class="text-2xl">👑</span><div><div class="text-[10px] font-black text-amber-800">7일차 개근 특별 보상</div><div class="text-sm font-black text-slate-900">+150 표점!</div></div></div>
+            <span class="px-2 py-1 rounded-lg bg-slate-900 text-amber-300 text-[10px] font-black">D-7</span>
+          </div>
+          <button data-cr="true" id="btn-do-attend" ${attended ? 'disabled' : ''} class="w-full py-3 rounded-xl text-xs font-black cursor-pointer ${attended ? 'bg-slate-200 text-slate-400' : 'bg-emerald-600 text-white'}">
+            ${attended ? `오늘 ${streak}일차 출석 완료 ✓` : `${nextDay}일차 보상 (+${finalReward}표점) 받기`}
+          </button>
+        </div>
+      `);
+      if (!attended) {
+        document.getElementById('btn-do-attend').addEventListener('click', () => {
+          state.lastAttendDate = today; state.attendStreak = nextDay; state.pyojeom += finalReward;
+          saveState(); updateAllUI(); closeModal(); playTokSound('correct');
+          showToast(`${nextDay}일차 출석 완료! +${finalReward}표점`);
+        });
+      }
+    });
+
+    // 일일퀘스트 / 메인퀘스트 / 퍼즐 / 일일달력 / π광고 / 학자의 시련 / 수험표 / 랭킹 / 설정
+    document.getElementById('btn-daily-quest').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      const qs = [
+        { id: 'dq1', title: '개념형 문항 3문제 풀기', cur: state.dailyConceptSolved, max: 3, reward: 20 },
+        { id: 'dq2', title: '실전형 문항 1문제 도전하기', cur: state.dailyRankSolved, max: 1, reward: 30 }
+      ];
+      openModal('📋 일일 퀘스트', `<div class="space-y-2">${qs.map(q => {
+        const done = q.cur >= q.max, claimed = state.dailyQuestClaimed[q.id];
+        return `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between"><div><div class="text-xs font-extrabold">${q.title}</div><div class="text-[10px] text-slate-500">${Math.min(q.cur, q.max)}/${q.max} · +${q.reward}표점</div></div><button data-cr="true" data-qid="${q.id}" data-qrew="${q.reward}" ${(!done || claimed) ? 'disabled' : ''} class="btn-cdq px-3 py-1.5 rounded-xl text-xs font-extrabold ${claimed ? 'bg-slate-200 text-slate-400' : done ? 'bg-indigo-600 text-white cursor-pointer' : 'bg-slate-200 text-slate-400'}">${claimed ? '완료' : done ? '수령' : '진행중'}</button></div>`;
+      }).join('')}</div>`);
+      document.querySelectorAll('.btn-cdq:not([disabled])').forEach(b => b.addEventListener('click', () => {
+        state.dailyQuestClaimed[b.dataset.qid] = true; state.pyojeom += Number(b.dataset.qrew);
+        saveState(); updateAllUI(); closeModal(); playTokSound('correct'); showToast(`+${b.dataset.qrew}표점 수령!`);
+      }));
+    });
+
+    document.getElementById('btn-main-quest').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      const ms = [
+        { id: 'mq1', title: '원점수 400점(5등급) 돌파', ok: state.rawScore >= 400, reward: 50 },
+        { id: 'mq2', title: '스킨 1개 이상 해금하기', ok: state.unlockedSkins.length >= 2, reward: 40 },
+        { id: 'mq3', title: '원점수 900점(천상계 퍼즐) 달성', ok: state.rawScore >= 900, reward: 200 }
+      ];
+      openModal('🎯 메인 퀘스트', `<div class="space-y-2">${ms.map(q => {
+        const claimed = state.mainQuestClaimed[q.id];
+        return `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between"><div><div class="text-xs font-extrabold">${q.title}</div><div class="text-[10px] text-amber-600 font-bold">+${q.reward}표점</div></div><button data-cr="true" data-mqid="${q.id}" data-mqrew="${q.reward}" ${(!q.ok || claimed) ? 'disabled' : ''} class="btn-cmq px-3 py-1.5 rounded-xl text-xs font-extrabold ${claimed ? 'bg-slate-200 text-slate-400' : q.ok ? 'bg-amber-400 text-slate-950 cursor-pointer' : 'bg-slate-200 text-slate-400'}">${claimed ? '완료' : q.ok ? '수령' : '미달성'}</button></div>`;
+      }).join('')}</div>`);
+      document.querySelectorAll('.btn-cmq:not([disabled])').forEach(b => b.addEventListener('click', () => {
+        state.mainQuestClaimed[b.dataset.mqid] = true; state.pyojeom += Number(b.dataset.mqrew);
+        saveState(); updateAllUI(); closeModal(); playTokSound('correct'); showToast(`+${b.dataset.mqrew}표점 수령!`);
+      }));
+    });
+
+    document.getElementById('btn-open-puzzle').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      const g = getGradeInfo(state.rawScore);
+      openModal('🧩 퍼즐 스테이지 (천상계)', `<div class="text-center space-y-2 py-2"><div class="text-4xl">🧩</div><div class="text-sm font-black">보유 퍼즐: ${g.puzzles}조각</div><p class="text-xs text-slate-600">원점수 900점 이상부터 100점 단위로 1조각씩 해금됩니다.</p></div>`);
+    });
+
+    document.getElementById('btn-mode-daily').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, todayD = now.getDate();
+      const days = new Date(y, m, 0).getDate();
+      let cells = '';
+      for (let d = 1; d <= days; d++) {
+        const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const cleared = state.dailyClearedDates[key], isToday = d === todayD, isFuture = d > todayD;
+        cells += `<button data-cr="true" ${isFuture ? 'disabled' : ''} data-dkey="${key}" data-today="${isToday}" class="btn-dc h-10 rounded-xl text-xs font-extrabold flex flex-col items-center justify-center border ${isFuture ? 'bg-slate-50 border-slate-100 text-slate-300' : cleared ? 'bg-emerald-50 border-emerald-300 text-emerald-700 cursor-pointer' : isToday ? 'bg-amber-400 border-amber-500 text-slate-950 cursor-pointer' : 'bg-white border-slate-200 text-slate-700 cursor-pointer'}"><span>${d}</span><span class="text-[8px]">${cleared ? '완료' : isToday ? '100표' : isFuture ? '' : '10표'}</span></button>`;
+      }
+      openModal(`📅 ${y}년 ${m}월 일일 문제`, `<p class="text-[11px] text-slate-600">당일 <strong>100표점</strong>(광고 150 / 패스 170), 지난 날짜 1/10 토막.</p><div class="grid grid-cols-7 gap-1.5">${cells}</div>`);
+      document.querySelectorAll('.btn-dc:not([disabled])').forEach(b => b.addEventListener('click', () => {
+        if (state.dailyClearedDates[b.dataset.dkey]) { showToast('이미 클리어한 날짜입니다.'); return; }
+        startDailyQuiz(b.dataset.dkey, b.dataset.today === 'true', false);
+      }));
+    });
+
+    function simulateAdReward(amount, msg, onDone) {
+      let sec = 3;
+      openModal('🎬 보상형 광고 시청 중 (테스트)', `<div class="text-center py-4 space-y-3"><div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-700 font-black text-2xl flex items-center justify-center mx-auto" id="ad-sec">${sec}</div><p class="text-xs text-slate-600">잠시 후 <strong>+${amount}표점</strong> 지급</p></div>`);
+      const t = setInterval(() => {
+        sec--;
+        const el = document.getElementById('ad-sec');
+        if (el) el.textContent = sec;
+        if (sec <= 0) {
+          clearInterval(t); state.pyojeom += amount; saveState(); updateAllUI(); closeModal();
+          playTokSound('correct'); showToast(msg); if (onDone) onDone();
+        }
+      }, 700);
+    }
+
+    document.getElementById('btn-pi-supply').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      if (state.piClaimedToday >= 4) { showToast('오늘의 π 보급(4회)을 모두 받았습니다.'); return; }
+      if (Date.now() < state.piNextTime) { showToast('3시간 14분(π) 쿨타임 대기 중입니다.'); return; }
+      const next = Date.now() + (3 * 60 + 14) * 60 * 1000;
+      if (state.aiPass) {
+        state.pyojeom += 30; state.piClaimedToday++; state.piNextTime = next;
+        saveState(); updateAllUI(); playTokSound('correct'); showToast('👓 패스 적용! 광고 없이 +30표점 즉시 수령!');
+      } else {
+        simulateAdReward(30, 'π 보급 완료! +30표점', () => { state.piClaimedToday++; state.piNextTime = next; saveState(); updateAllUI(); });
+      }
+    });
+
+    document.getElementById('btn-scholars-trial').addEventListener('click', () => {
+      if (window._justSwiped) return;
+      openModal('⚡ 학자들의 시련 (19:00 ~ 24:00)', `
+        <div class="space-y-3">
+          <div class="rounded-2xl bg-slate-900 text-amber-300 p-4 space-y-1">
+            <div class="text-xs font-bold text-slate-300">정답 시 +50표점 · 오답 시 0표점</div>
+            <div class="text-sm font-black">이벤트 퀴즈 (복습노트 미저장)</div>
+          </div>
+          <button data-cr="true" id="btn-go-trial" class="w-full py-3 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold cursor-pointer">시련 입장하기</button>
+        </div>
+      `);
+      document.getElementById('btn-go-trial').addEventListener('click', startScholarsTrial);
+    });
+
+    document.getElementById('btn-open-ticket').addEventListener('click', () => {
+      const g = getGradeInfo(state.rawScore);
+      openModal('🪪 2028학년도 수험표', `
+        <div class="rounded-2xl border-2 border-emerald-700/40 bg-[#f6f9f2] p-4 space-y-3 font-exam">
+          <div class="flex items-center justify-between border-b border-emerald-800/20 pb-2">
+            <div><div class="text-[10px] font-bold text-emerald-800">2028학년도 통합과학 영역</div><div class="text-base font-extrabold text-slate-900">수험번호 28-04192</div></div>
+            ${state.aiPass ? '<span class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-sans font-black">대치 키즈</span>' : ''}
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-sans">
+            <div class="bg-white rounded-xl p-2.5"><div class="text-[10px] text-slate-500">원점수</div><div class="text-base font-black">${state.rawScore}점</div></div>
+            <div class="bg-white rounded-xl p-2.5"><div class="text-[10px] text-slate-500">등급 (배율)</div><div class="text-base font-black text-emerald-700">${g.label} (×${g.bonusRate})</div></div>
+          </div>
+        </div>
+      `);
+    });
+
+    document.getElementById('btn-open-ranking').addEventListener('click', () => {
+      const list = [
+        { name: '의대간다28', score: 1120 }, { name: '뉴턴의사과', score: 945 },
+        { name: '나 (현재 수험생)', score: state.rawScore, me: true }, { name: '야자실전사', score: 260 }
+      ].sort((a, b) => b.score - a.score);
+      openModal('🏆 전체 원점수 랭킹', list.map((r, i) => `
+        <div class="flex items-center justify-between px-3 py-2.5 rounded-xl ${r.me ? 'bg-indigo-50 border border-indigo-300' : 'bg-slate-50'}">
+          <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-slate-900 text-amber-300 text-xs font-black flex items-center justify-center">${i + 1}</span><span class="text-xs font-extrabold">${r.name}</span></div>
+          <span class="text-xs font-black">${r.score}점 (${getGradeInfo(r.score).label})</span>
+        </div>
+      `).join(''));
+    });
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      openModal('⚙️ 메뉴 및 설정', `
+        <div class="space-y-2.5">
+          <button data-cr="true" id="btn-set-assets" class="w-full py-2.5 rounded-xl bg-purple-600 text-white text-xs font-black cursor-pointer">📦 에셋(이미지 6장) · questions.json 장착</button>
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div><div class="text-xs font-extrabold">터치 효과음 ('톡')</div><div class="text-[10px] text-slate-500">독서실에서는 끄고 사용하세요</div></div>
+            <button data-cr="true" id="btn-snd-toggle" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${state.soundOn ? 'bg-indigo-600 text-white' : 'bg-slate-300 text-slate-700'}">${state.soundOn ? 'ON' : 'OFF'}</button>
+          </div>
+          <button data-cr="true" id="btn-qa-pyojeom" class="w-full py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold cursor-pointer">[테스트용] 표점 +200 · 원점수 +100 추가</button>
+          <button data-cr="true" id="btn-reset-all" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer">진행 데이터 초기화 (에셋 유지)</button>
+        </div>
+      `);
+      document.getElementById('btn-set-assets').addEventListener('click', openAssetDBManager);
+      document.getElementById('btn-snd-toggle').addEventListener('click', () => { state.soundOn = !state.soundOn; saveState(); closeModal(); showToast(state.soundOn ? '효과음 ON' : '효과음 OFF'); });
+      document.getElementById('btn-qa-pyojeom').addEventListener('click', () => { state.pyojeom += 200; state.rawScore += 100; saveState(); updateAllUI(); closeModal(); showToast('테스트 재화 지급 완료!'); });
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        localStorage.removeItem(STORE_KEY);
+        state = JSON.parse(JSON.stringify(defaultState));
+        saveState(); updateAllUI(); closeModal(); showView('hub'); showToast('진행 데이터 초기화 완료!');
+      });
+    });
+
+    // 상점 구매 버튼
+    document.getElementById('btn-buy-drink-pyojeom').addEventListener('click', () => {
+      if (state.pyojeom < 250) { showToast('표점이 부족합니다.'); return; }
+      state.pyojeom -= 250; state.drinks++; saveState(); updateAllUI(); showToast('⚡ 에너지 드링크 1캔 구매 완료!');
+    });
+    document.getElementById('btn-buy-ai-pass').addEventListener('click', () => {
+      if (state.aiPass) { showToast('이미 구독 중입니다.'); return; }
+      state.aiPass = true; state.pyojeom += 200; saveState(); updateAllUI(); playTokSound('correct'); showToast('👓 AI 안경 패스 적용! +200표점');
+    });
+    document.getElementById('btn-buy-starter').addEventListener('click', () => {
+      if (state.starterBought) { showToast('1회만 구매 가능합니다.'); return; }
+      state.starterBought = true; state.pyojeom += 800; state.drinks += 3; saveState(); updateAllUI(); playTokSound('correct'); showToast('신규 스타터 팩 구매 완료!');
+    });
+    document.getElementById('btn-buy-drink-bundle').addEventListener('click', () => {
+      state.drinks += 5; saveState(); updateAllUI(); playTokSound('correct'); showToast('⚡ 에너지 드링크 5캔 구매 완료!');
+    });
+
+    // =========================================================================
+    // 11. 앱 초기화 (window.onload)
+    // =========================================================================
+    window.onload = async function () {
+      if (state.activeRankSession) {
+        const penalty = state.activeRankSession.stars === 3 ? 26 : 25;
+        state.rawScore = Math.max(0, state.rawScore - penalty);
+        state.activeRankSession = null;
+        saveState();
+        showToast(`이전 실전형 비정상 종료로 원점수 -${penalty}점 처리되었습니다.`, 4000);
+      }
+      await loadAllAssetsFromDB();
+      updateAllUI();
+      renderScholarPanel('science');
+      renderScholarPanel('humanities');
+      switchHubTab('home', false);
+      scheduleNextLobbyFace();
+    };
+  </script>
+</body>
+</html>
