@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>통과28 - 2028 수능 통합과학 퀴즈</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase Compat SDK (구글 로그인 · 클라우드 DB · 실시간 랭킹) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" />
@@ -113,14 +117,15 @@
             <span class="text-[9px] font-bold text-purple-200 flex items-center gap-1">
               <span>원점수</span>
               <span id="ui-ticket-daechi-dot" class="hidden px-1 rounded bg-indigo-500 text-white text-[8px] font-black">대치</span>
+              <span id="ui-cloud-badge" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400" title="클라우드 로그인됨"></span>
             </span>
             <span id="ui-raw-score" class="text-xs font-black text-white tabular-nums">300점</span>
           </div>
         </button>
 
-        <!-- 우측: 트로피 + 표점 + 📦(GitHub/DB 매니저) + ≡(메뉴) -->
+        <!-- 우측: 트로피(실시간 랭킹) + 표점 + 📦(GitHub/DB 매니저) + ≡(계정·설정) -->
         <div class="flex items-center gap-1 shrink-0">
-          <button data-cr="true" id="btn-open-ranking" title="상대 랭킹" class="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-300/30 text-amber-300 flex items-center justify-center cursor-pointer text-sm">
+          <button data-cr="true" id="btn-open-ranking" title="실시간 전체 랭킹" class="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-300/30 text-amber-300 flex items-center justify-center cursor-pointer text-sm">
             🏆
           </button>
 
@@ -134,10 +139,11 @@
             <span id="ui-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 absolute -top-0.5 -right-0.5"></span>
           </button>
 
-          <button data-cr="true" id="btn-open-settings" title="메뉴 및 설정" class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 text-slate-200 flex items-center justify-center cursor-pointer">
+          <button data-cr="true" id="btn-open-settings" title="구글 로그인 · 설정" class="w-8 h-8 rounded-xl bg-white/10 border border-white/15 text-slate-200 flex items-center justify-center cursor-pointer relative">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
+            <span id="ui-auth-dot" class="w-2 h-2 rounded-full bg-slate-500 absolute -top-0.5 -right-0.5"></span>
           </button>
         </div>
       </div>
@@ -179,7 +185,6 @@
             <div id="tab-home" class="w-full h-full shrink-0 flex flex-col justify-between px-3 pt-2 pb-2.5 overflow-hidden relative angel-quilt-fallback">
               <!-- 보라색 천사 퀼팅 배경 이미지 (bg/lobby_angel.png) -->
               <img id="lobby-bg-img" src="" alt="" class="hidden pointer-events-none absolute inset-0 w-full h-full object-cover object-top z-0" />
-              <!-- UI 가독성을 위한 은은한 상하단 그라데이션 오버레이 -->
               <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/30 via-transparent to-slate-950/65 z-0"></div>
 
               <!-- 상~중단: 좌 4버튼 + 중앙 캐릭터 + 우 4버튼 -->
@@ -213,20 +218,16 @@
 
                 <!-- 중앙: 검은 사각형 박스 없이 캐릭터만 크게 배치 -->
                 <div class="flex-1 h-full flex flex-col items-center justify-between min-w-0 relative pb-1">
-                  <!-- 대사 말풍선 -->
                   <div id="ui-char-bubble" class="z-10 bg-slate-950/80 backdrop-blur-md border border-purple-300/35 rounded-2xl px-2.5 py-1.5 text-[10px] font-bold text-purple-50 shadow-md text-center max-w-[205px] leading-snug mt-0.5">
                     "사과는 떨어지는데, 네 원점수도 떨어지는 건 아니겠지?"
                   </div>
 
-                  <!-- 중앙 캐릭터 스테이지 (탭 1~2회: 대사/표정, 3연타: 레이저 이스터에그, 길게/하단 라벨: 스킨 상점) -->
                   <div id="lobby-char-stage" class="relative flex-1 w-full flex items-end justify-center cursor-pointer my-0.5 min-h-0">
                     <div class="absolute bottom-1 w-36 h-4 rounded-full bg-black/35 blur-md pointer-events-none"></div>
 
                     <div id="lobby-char-wrap" class="anim-idle-gentle relative flex items-end justify-center h-full max-h-[340px] w-full">
-                      <!-- 실제 캐릭터 이미지 (자동 누끼 / 투명 PNG) -->
                       <img id="ui-char-img" src="" alt="장착 캐릭터" class="hidden max-h-full max-w-[240px] w-auto h-auto object-contain pixelated drop-shadow-[0_10px_14px_rgba(0,0,0,0.45)] pointer-events-none transition-all duration-150" />
 
-                      <!-- 이미지 로드 전 기본 폴백 실루엣 -->
                       <div id="ui-char-fallback" class="flex flex-col items-center justify-center h-full">
                         <svg viewBox="0 0 220 270" class="w-[185px] h-[235px] max-h-full text-slate-950/85 drop-shadow-[0_10px_14px_rgba(0,0,0,0.4)]">
                           <path d="M110 18 C90 18 77 32 75 50 C66 57 62 72 68 85 C73 87 79 84 84 80 L84 91 L52 104 C41 109 36 123 39 140 L47 188 L59 256 L87 256 L95 198 L124 190 L152 256 L180 248 L161 174 C157 159 147 150 132 148 L136 104 L136 80 C141 84 147 87 152 85 C158 72 154 57 145 50 C143 32 130 18 110 18 Z" fill="currentColor"/>
@@ -236,7 +237,6 @@
                     </div>
                   </div>
 
-                  <!-- 하단 스킨 이름 버튼 (클릭 시 스킨 상점 바로 열기) -->
                   <button data-cr="true" id="btn-open-skin-select" class="z-10 flex flex-col items-center gap-0.5 cursor-pointer bg-transparent border-0">
                     <span id="ui-char-name" class="px-3 py-0.5 rounded-full bg-slate-950/90 border border-amber-300/40 text-amber-200 text-[10px] font-black shadow-sm">기본 뉴턴</span>
                     <span id="ui-char-skill" class="text-[9px] font-bold text-purple-100/90 drop-shadow">탭하여 스킨 변경 · 3연타 이스터에그</span>
@@ -338,10 +338,8 @@
         </div>
 
         <div class="flex-1 flex gap-2 p-2.5 min-h-0">
-          <!-- 좌측 (63%): 학자별 스킨 목록 -->
           <div id="skin-left-list" class="w-[63%] bg-white rounded-2xl border border-slate-200 p-2.5 overflow-y-auto space-y-3.5 no-scrollbar"></div>
 
-          <!-- 우측 (37%): 상단 이미지 + 하단 설명/버튼 -->
           <div class="w-[37%] flex flex-col gap-2 min-w-0">
             <div id="skin-preview-box" class="flex-[0.44] min-h-0 rounded-2xl border-2 border-slate-300 bg-slate-900 flex flex-col items-center justify-center p-2 relative overflow-hidden">
               <span id="skin-preview-tag" class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-white/15 text-[8px] font-bold text-white">기본</span>
@@ -366,7 +364,7 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- [VIEW 3] 퀴즈 진행 화면 (문제 옆 펫 형식 스킨 + 개념형 Comment / 실전형 열람 해설) -->
+      <!-- [VIEW 3] 퀴즈 진행 화면 -->
       <!-- =================================================================== -->
       <section id="view-quiz" class="hidden flex-1 flex flex-col bg-white overflow-hidden min-h-0">
         <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white/95 backdrop-blur shrink-0">
@@ -383,7 +381,6 @@
         </div>
 
         <div id="quiz-body" class="flex-1 overflow-y-auto p-3.5 space-y-3 quiz-theme-default">
-          <!-- 상단 메타 바 + 드링크 + 스킬 버튼 -->
           <div class="flex flex-wrap items-center justify-between gap-1.5">
             <span id="quiz-unit-label" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">단원</span>
 
@@ -400,14 +397,12 @@
             </div>
           </div>
 
-          <!-- 특수 스킨 고유 스킬 결과 박스 -->
           <div id="quiz-skill-output" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-3 space-y-1.5 shadow-xs"></div>
 
           <!-- 문제 지문 + 우측 작은 펫(Pet) 형식 스킨 -->
           <div class="flex items-start gap-2.5 bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs">
             <div id="quiz-question-text" class="flex-1 min-w-0 text-[13.5px] sm:text-[14.5px] font-bold text-slate-900 leading-relaxed whitespace-pre-line"></div>
 
-            <!-- 인게임 펫(Pet) 미니 스킨 위젯 -->
             <button data-cr="true" id="btn-quiz-pet" type="button" class="w-16 shrink-0 flex flex-col items-center justify-start gap-1 bg-slate-50 border border-slate-200/90 rounded-2xl p-1.5 cursor-pointer relative">
               <div class="anim-pet-bob w-12 h-12 flex items-center justify-center overflow-hidden">
                 <img id="quiz-pet-img" src="" alt="펫 스킨" class="hidden w-full h-full object-contain pixelated" />
@@ -416,13 +411,10 @@
               <span id="quiz-pet-name" class="text-[8.5px] font-black text-slate-600 truncate w-full text-center">뉴턴</span>
             </button>
           </div>
-          <!-- 펫 한 줄 리액션 말풍선 (클릭/정답/오답 시 표시) -->
           <div id="quiz-pet-bubble" class="hidden text-[11px] font-bold text-indigo-800 bg-indigo-50/90 border border-indigo-200 rounded-xl px-3 py-1.5"></div>
 
-          <!-- 그래프/표 자료 -->
           <div id="quiz-media-box" class="hidden rounded-2xl border border-slate-200 bg-white p-3 overflow-x-auto"></div>
 
-          <!-- ㄱㄴㄷ 보기 (문장 전체 터치: O → X → 해제) -->
           <div id="quiz-gnd-box" class="hidden rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-extrabold text-slate-500">&lt;보 기&gt;</span>
@@ -431,19 +423,15 @@
             <div id="quiz-gnd-list" class="space-y-1.5"></div>
           </div>
 
-          <!-- 선택지 / 주관식 입력 -->
           <div id="quiz-options-box" class="space-y-2 pt-0.5"></div>
 
-          <!-- 객관식 확정 버튼 -->
           <button data-cr="true" id="btn-confirm-answer" class="hidden w-full py-3.5 rounded-2xl bg-indigo-600 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-black shadow-md transition cursor-pointer disabled:cursor-not-allowed">
             정답으로 입력하기
           </button>
 
-          <!-- 결과 영역 (개념형: Comment 클릭 해설 / 실전형: 열람 클릭 시에만 해설 표시) -->
           <div id="quiz-result-box" class="hidden rounded-2xl border p-4 space-y-2.5">
             <div id="quiz-result-header" class="text-sm font-extrabold"></div>
 
-            <!-- 개념형 Comment 토글 버튼 / 실전형 해설 열람 토글 버튼 -->
             <button data-cr="true" id="btn-toggle-explanation" class="w-full py-2.5 px-3 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-extrabold flex items-center justify-between cursor-pointer">
               <span id="btn-toggle-exp-label">💬 Comment 보기</span>
               <span id="btn-toggle-exp-arrow">▼</span>
@@ -456,7 +444,7 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- [VIEW 4] 복습노트 (오답노트 전면 교체: 실전형 전체 기록 + 오답 별도 표기 + 열람 시 해설) -->
+      <!-- [VIEW 4] 복습노트 -->
       <!-- =================================================================== -->
       <section id="view-review" class="hidden flex-1 flex flex-col bg-slate-50 overflow-hidden min-h-0">
         <div class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
@@ -478,7 +466,7 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- [VIEW 5] 표점 상점 & 스토어 (상단 바 숨김, 우측 X 버튼) -->
+      <!-- [VIEW 5] 표점 상점 & 스토어 -->
       <!-- =================================================================== -->
       <section id="view-shop" class="hidden flex-1 flex flex-col bg-slate-50 overflow-hidden min-h-0">
         <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
@@ -573,6 +561,171 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 0. Firebase 초기화 (구글 로그인 · 클라우드 동기화 · 실시간 전체 랭킹)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBNy0Bj8RMp8e1hALxVyXim7dzDj2dCo-c",
+      authDomain: "tonggwa28.firebaseapp.com",
+      projectId: "tonggwa28",
+      storageBucket: "tonggwa28.firebasestorage.app",
+      messagingSenderId: "530592339180",
+      appId: "1:530592339180:web:70f691d73adcef91d501c9",
+      measurementId: "G-H3Y2HJR96Y"
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let cloudSyncTimer = null;
+    let isLoadingCloud = false;
+
+    try {
+      if (typeof firebase !== 'undefined') {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+      }
+    } catch (e) {
+      console.warn('Firebase 초기화 건너뜀:', e);
+    }
+
+    function updateAuthUI() {
+      const authDot = document.getElementById('ui-auth-dot');
+      const cloudBadge = document.getElementById('ui-cloud-badge');
+      if (authDot) {
+        authDot.className = currentUser
+          ? 'w-2 h-2 rounded-full bg-emerald-400 absolute -top-0.5 -right-0.5'
+          : 'w-2 h-2 rounded-full bg-slate-500 absolute -top-0.5 -right-0.5';
+      }
+      if (cloudBadge) {
+        cloudBadge.classList.toggle('hidden', !currentUser);
+      }
+    }
+
+    function buildCloudPayload() {
+      return {
+        nickname: state.nickname || (currentUser ? (currentUser.displayName || '수험생') : '수험생'),
+        photoURL: currentUser ? (currentUser.photoURL || '') : '',
+        rawScore: state.rawScore,
+        pyojeom: state.pyojeom,
+        drinks: state.drinks,
+        unlockedSkins: state.unlockedSkins,
+        activeSkin: state.activeSkin,
+        aiPass: state.aiPass,
+        starterBought: state.starterBought,
+        piClaimedToday: state.piClaimedToday,
+        piNextTime: state.piNextTime,
+        lastAttendDate: state.lastAttendDate,
+        attendStreak: state.attendStreak,
+        dailyConceptSolved: state.dailyConceptSolved,
+        dailyRankSolved: state.dailyRankSolved,
+        dailyQuestClaimed: state.dailyQuestClaimed,
+        mainQuestClaimed: state.mainQuestClaimed,
+        godOfExamTitle: state.godOfExamTitle,
+        dailyClearedDates: state.dailyClearedDates,
+        dailyRetriedDates: state.dailyRetriedDates,
+        reviewNotes: (state.reviewNotes || []).slice(0, 80),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+    }
+
+    function scheduleCloudSave(immediate = false) {
+      if (!fbDb || !currentUser || isLoadingCloud) return;
+      clearTimeout(cloudSyncTimer);
+      const run = async () => {
+        try {
+          await fbDb.collection('users').doc(currentUser.uid).set(buildCloudPayload(), { merge: true });
+        } catch (err) {
+          console.warn('클라우드 저장 오류:', err);
+        }
+      };
+      if (immediate) run();
+      else cloudSyncTimer = setTimeout(run, 800);
+    }
+
+    async function loadCloudUserData(user) {
+      if (!fbDb || !user) return;
+      isLoadingCloud = true;
+      try {
+        const ref = fbDb.collection('users').doc(user.uid);
+        const snap = await ref.get();
+        if (snap.exists) {
+          const data = snap.data();
+          const keepSound = state.soundOn;
+          state = {
+            ...defaultState,
+            ...state,
+            ...data,
+            soundOn: keepSound,
+            nickname: data.nickname || user.displayName || state.nickname || '수험생'
+          };
+          localStorage.setItem(STORE_KEY, JSON.stringify(state));
+          updateAllUI();
+          showToast(`☁️ ${state.nickname}님 클라우드 데이터 동기화 완료!`, 3200);
+        } else {
+          // 최초 로그인: 현재 기기 데이터를 클라우드에 업로드
+          if (!state.nickname) state.nickname = user.displayName || '수험생';
+          localStorage.setItem(STORE_KEY, JSON.stringify(state));
+          await ref.set(buildCloudPayload(), { merge: true });
+          updateAllUI();
+          showToast(`🎉 ${state.nickname}님 환영합니다! 클라우드 연동 시작`, 3200);
+        }
+      } catch (err) {
+        console.warn('클라우드 불러오기 실패:', err);
+        showToast('클라우드 동기화 중 오류가 발생했습니다. Firestore 보안 규칙을 확인해 주세요.', 4200);
+      } finally {
+        isLoadingCloud = false;
+      }
+    }
+
+    async function handleGoogleLogin() {
+      if (!fbAuth) {
+        showToast('Firebase가 아직 준비되지 않았습니다. 인터넷 연결을 확인해 주세요.');
+        return;
+      }
+      const provider = new firebase.auth.GoogleAuthProvider();
+      try {
+        await fbAuth.signInWithPopup(provider);
+        closeModal();
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+          try {
+            await fbAuth.signInWithRedirect(provider);
+          } catch (e2) {
+            showToast(`로그인 오류: ${e2.message}`, 4500);
+          }
+        } else if (err.code === 'auth/unauthorized-domain') {
+          showToast('승인되지 않은 도메인입니다. ilose1441.github.io 링크에서 로그인해 주세요!', 4800);
+        } else if (err.code !== 'auth/popup-closed-by-user') {
+          showToast(`로그인 실패: ${err.message}`, 4200);
+        }
+      }
+    }
+
+    async function handleGoogleLogout() {
+      if (!fbAuth) return;
+      try {
+        await fbAuth.signOut();
+        currentUser = null;
+        updateAuthUI();
+        closeModal();
+        showToast('로그아웃되었습니다. (로컬 기기 모드로 전환)');
+      } catch (err) {
+        showToast(`로그아웃 오류: ${err.message}`);
+      }
+    }
+
+    if (fbAuth) {
+      fbAuth.onAuthStateChanged(async (user) => {
+        currentUser = user;
+        updateAuthUI();
+        if (user) {
+          await loadCloudUserData(user);
+        }
+      });
+    }
+
     // =========================================================================
     // 1. 효과음 엔진 (Web Audio API: 클래시 로얄식 '톡' + 정답/오답 + 레이저)
     // =========================================================================
@@ -741,7 +894,6 @@
       } catch (_) {}
     }
 
-    // 스마트 이미지 처리: 이미 투명한 PNG면 그대로 보존, 흰 배경이면 외곽 Flood-Fill 누끼
     function processImageFile(fileOrBlob, slotMeta) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -768,7 +920,6 @@
             const imgData = ctx.getImageData(0, 0, w, h);
             const data = imgData.data;
 
-            // 이미 누끼가 따진 투명 PNG/WebP는 그대로 유지
             const c1 = data[3];
             const c2 = data[(w - 1) * 4 + 3];
             const c3 = data[((h - 1) * w) * 4 + 3];
@@ -817,7 +968,6 @@
               if (cy < h - 1 && !visited[cur + w] && isWhiteBg(cur + w, th, sat)) { visited[cur + w] = 1; queue[tail++] = cur + w; }
             }
 
-            // 레이저 이미지가 아닐 때만 경계 잔상 1px 정리
             if (!slotMeta.isLaser) {
               const toClear = [];
               for (let y = 1; y < h - 1; y++) {
@@ -853,7 +1003,6 @@
       let qSynced = 0;
       let imgSynced = 0;
 
-      // 1) 문제 DB (data/questions.json 우선 탐색)
       for (const path of ['data/questions.json', 'questions.json']) {
         try {
           const res = await fetch(`${GITHUB_BASE}/${path}${bust}`, { cache: 'no-store' });
@@ -872,7 +1021,6 @@
         } catch (_) {}
       }
 
-      // 2) 배경·캐릭터 이미지 6종
       for (const slot of ASSET_SLOTS) {
         if (!force && loadedAssets[slot.key]) {
           imgSynced++;
@@ -902,10 +1050,12 @@
       updateAllUI();
       renderScholarPanel('science');
 
-      if (qSynced > 0 || imgSynced > 0) {
-        showToast(`☁️ GitHub 자동 동기화 완료! (${qSynced || questionBank.length}문항 · 이미지 ${imgSynced}장)`, 3400);
-      } else if (force) {
-        showToast('GitHub에서 파일을 불러오지 못했습니다. 폴더 경로(bg/, chars/, data/)를 확인해 주세요.', 4200);
+      if (force) {
+        if (qSynced > 0 || imgSynced > 0) {
+          showToast(`☁️ GitHub 최신 동기화 완료! (${qSynced || questionBank.length}문항 · 이미지 ${imgSynced}장)`, 3200);
+        } else {
+          showToast('GitHub에서 파일을 불러오지 못했습니다. 폴더 경로(bg/, chars/, data/)를 확인해 주세요.', 4200);
+        }
       }
     }
 
@@ -976,7 +1126,6 @@
       ]
     };
 
-    // 스킨 구조 분리 완료: 신학자 뉴턴(외형 전용) vs 신의 지성을 하사받은 자(고유 능력 특수 스킨)
     const SKINS_DB = [
       {
         id: 'newton-default',
@@ -1117,7 +1266,7 @@
     ];
 
     // =========================================================================
-    // 4. 상태 관리 (localStorage)
+    // 4. 상태 관리 (localStorage + Firebase 클라우드 자동 백업)
     // =========================================================================
     const STORE_KEY = 'tonggwa28_index_state_v1';
     const QBANK_KEY = 'tonggwa28_index_qbank_v1';
@@ -1145,6 +1294,7 @@
     }
 
     const defaultState = {
+      nickname: '수험생',
       rawScore: 300,
       pyojeom: 60,
       drinks: 1,
@@ -1166,7 +1316,7 @@
       godOfExamTitle: false,
       dailyClearedDates: {},
       dailyRetriedDates: {},
-      reviewNotes: [], // 오답노트 전면 교체 → 복습노트 (isWrong: true/false 포함)
+      reviewNotes: [],
       activeRankSession: null
     };
 
@@ -1180,6 +1330,7 @@
 
     function saveState() {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+      scheduleCloudSave(false);
     }
 
     let state = loadState();
@@ -1190,8 +1341,7 @@
     let quizTimerInterval = null;
     let reviewFilter = 'all';
 
-    // 로비 캐릭터 표정(긴 주기 11~16초) & 3연타 레이저 이스터에그 상태
-    let lobbyNewtonFace = 'default'; // 'default' | 'closed' | 'laser'
+    let lobbyNewtonFace = 'default';
     let lobbyFaceTimer = null;
     let lobbyTapCount = 0;
     let lobbyTapReset = null;
@@ -1205,6 +1355,10 @@
     function getTodayKey() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function getGradeInfo(score) {
@@ -1298,7 +1452,6 @@
         imgEl.src = url;
         imgEl.classList.remove('hidden');
         fbEl.classList.add('hidden');
-        // 레이저 프레임일 때 화면 전체를 덮지 않고 적절한 범위까지만 페이드 마스킹
         imgEl.classList.toggle('laser-masked', skin.id === 'newton-default' && lobbyNewtonFace === 'laser');
       } else {
         imgEl.classList.add('hidden');
@@ -1312,7 +1465,6 @@
 
     function scheduleNextLobbyFace() {
       clearTimeout(lobbyFaceTimer);
-      // 11초 ~ 16초의 여유로운 긴 주기
       const waitMs = 11000 + Math.floor(Math.random() * 5000);
       lobbyFaceTimer = setTimeout(() => {
         if (state.activeSkin === 'newton-default' && !isLaserActive && loadedAssets.newton_closed) {
@@ -1345,10 +1497,7 @@
 
       document.getElementById('ui-char-bubble').textContent = '"그만 찌르고 빨리 실전형 문제나 풀어!! ⚡"';
 
-      setTimeout(() => {
-        shell.classList.remove('anim-shake');
-      }, 360);
-
+      setTimeout(() => { shell.classList.remove('anim-shake'); }, 360);
       setTimeout(() => {
         lobbyNewtonFace = 'default';
         isLaserActive = false;
@@ -1411,11 +1560,12 @@
         document.getElementById('ui-char-bubble').textContent = skin.bubble;
       }
       document.getElementById('ui-tip-text').textContent = LOBBY_TIPS[tipIndex % LOBBY_TIPS.length];
+      updateAuthUI();
       updateLobbyCharacter();
     }
 
     // =========================================================================
-    // 6. 에셋 · 문제 DB 장착 매니저 모달 (GitHub 자동 동기화 최상단 + 수동 백업)
+    // 6. 에셋 · 문제 DB 장착 매니저 모달
     // =========================================================================
     function openAssetDBManager() {
       const cCnt = getPool('concept').length;
@@ -1443,7 +1593,6 @@
 
       openModal('📦 에셋 · 문제 DB 장착 매니저', `
         <div class="space-y-3">
-          <!-- 0. GitHub 무료 서버 자동 동기화 -->
           <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-black text-emerald-950">☁️ GitHub 서버 자동 동기화</span>
@@ -1455,7 +1604,6 @@
             </button>
           </div>
 
-          <!-- 1. 문제 DB 수동 백업 -->
           <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-black text-indigo-950">1. 문제 DB (data/questions.json)</span>
@@ -1467,7 +1615,6 @@
             </button>
           </div>
 
-          <!-- 2. 이미지 수동 백업 -->
           <div class="rounded-2xl bg-purple-50 border border-purple-200 p-3 space-y-2">
             <div class="text-xs font-black text-purple-950">2. 배경·캐릭터 이미지 (투명 PNG 자동 보호)</div>
             <button data-cr="true" id="btn-load-multi-img" class="w-full py-2 rounded-xl bg-slate-900 text-amber-300 text-xs font-black cursor-pointer">
@@ -1802,7 +1949,7 @@
     document.getElementById('btn-skin-close-x').addEventListener('click', () => showView('hub'));
 
     // =========================================================================
-    // 8. 퀴즈 엔진 (개념형 Comment / 실전형 복습노트 열람 해설 / 28수능 25문항 40분 / 펫 스킨)
+    // 8. 퀴즈 엔진
     // =========================================================================
     function clearQuizTimer() {
       if (quizTimerInterval) { clearInterval(quizTimerInterval); quizTimerInterval = null; }
@@ -1908,7 +2055,6 @@
       renderCurrentQuestion();
     }
 
-    // 2028학년도 과학탐구영역 (전 단원 랜덤 25문항 · 40분 제한, ★5×5 / ★4×13 / ★3×7 비율 우선 배정)
     function startSuneung28Mode() {
       const allRank = getPool('rank');
       if (allRank.length === 0) { showToast('실전형 문항이 없습니다.'); return; }
@@ -1926,7 +2072,7 @@
         mode: '28수능 실전',
         queue: picked,
         index: 0,
-        globalTimeLeft: 40 * 60, // 40분
+        globalTimeLeft: 40 * 60,
         answered: false,
         selectedOption: null,
         useDrink: false,
@@ -1988,7 +2134,6 @@
       renderCurrentQuestion();
     }
 
-    // 복습노트 저장 (개념형·학자들의 시련·복습 재도전은 이동하지 않음!)
     function recordReviewNote(qObj, mode, isWrong, reasonLabel) {
       if (mode === '개념형' || mode === '학자들의 시련' || mode === '복습 재도전') return;
       const existing = state.reviewNotes.find(r => r.qId === qObj.id);
@@ -2024,7 +2169,6 @@
       const quizBody = document.getElementById('quiz-body');
       quizBody.className = `flex-1 overflow-y-auto p-3.5 space-y-3 ${skin.quizTheme}`;
 
-      // 인게임 펫(Pet) 렌더링
       const petImg = document.getElementById('quiz-pet-img');
       const petSym = document.getElementById('quiz-pet-symbol');
       const petUrl = getSkinImageUrl(skin);
@@ -2064,7 +2208,6 @@
         ? `학자 · ${q.scholar}`
         : unitObj ? `${unitObj.id}단원 · ${unitObj.name}` : '통합과학';
 
-      // 특수 스킨 고유 스킬 버튼
       const skillBtn = document.getElementById('btn-skin-skill');
       const skillOut = document.getElementById('quiz-skill-output');
       skillOut.classList.add('hidden');
@@ -2080,7 +2223,6 @@
         skillBtn.classList.remove('inline-flex');
       }
 
-      // 드링크 버튼
       const drinkBtn = document.getElementById('btn-use-drink');
       if (activeQuiz.mode === '실전형') {
         drinkBtn.classList.remove('hidden');
@@ -2104,7 +2246,6 @@
         mediaBox.classList.add('hidden');
       }
 
-      // ㄱㄴㄷ 보기
       const gndBox = document.getElementById('quiz-gnd-box');
       const gndList = document.getElementById('quiz-gnd-list');
       if (Array.isArray(q.gnd) && q.gnd.length > 0) {
@@ -2145,7 +2286,6 @@
         gndBox.classList.add('hidden');
       }
 
-      // 선택지 / 주관식 렌더링
       const optBox = document.getElementById('quiz-options-box');
       const confirmBtn = document.getElementById('btn-confirm-answer');
       optBox.innerHTML = '';
@@ -2208,7 +2348,6 @@
         });
       }
 
-      // 타이머
       const timerBox = document.getElementById('quiz-timer-box');
       if (activeQuiz.mode === '28수능 실전') {
         timerBox.classList.remove('hidden');
@@ -2248,7 +2387,6 @@
       quizBody.scrollTop = 0;
     }
 
-    // 인게임 펫 클릭 시 응원 말풍선
     document.getElementById('btn-quiz-pet').addEventListener('click', () => {
       const skin = SKINS_DB.find(s => s.id === state.activeSkin) || SKINS_DB[0];
       const lines = skin.petLines || [skin.bubble];
@@ -2355,13 +2493,11 @@
       saveState();
       updateAllUI();
 
-      // 펫 리액션
       const petBubble = document.getElementById('quiz-pet-bubble');
       const skin = SKINS_DB.find(s => s.id === state.activeSkin) || SKINS_DB[0];
       petBubble.textContent = `${skin.petName}: ${isCorrect ? '"오, 정확하게 맞혔네!"' : '"괜찮아, 해설 보고 완벽히 내 걸로 만들자."'}`;
       petBubble.classList.remove('hidden');
 
-      // 결과창 구성: 개념형은 Comment 클릭 해설 / 실전형은 열람 전까지 해설 숨김
       const resBox = document.getElementById('quiz-result-box');
       const resHeader = document.getElementById('quiz-result-header');
       const expBtn = document.getElementById('btn-toggle-explanation');
@@ -2486,7 +2622,7 @@
     });
 
     // =========================================================================
-    // 9. 복습노트 렌더링 (오답 별도 표기 + 열람 버튼 클릭 시에만 해설 공개)
+    // 9. 복습노트 렌더링
     // =========================================================================
     function renderReviewNotes() {
       const box = document.getElementById('review-list');
@@ -2563,7 +2699,7 @@
     });
 
     // =========================================================================
-    // 10. 스와이프 · 출석 · 퀘스트 · 일일달력 · 광고 · 상점 · 설정
+    // 10. 스와이프 · 출석 · 퀘스트 · 일일달력 · 광고 · 실시간 랭킹 · 구글 계정 설정
     // =========================================================================
     document.getElementById('btn-close-modal').addEventListener('click', closeModal);
     document.getElementById('modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeModal(); });
@@ -2770,48 +2906,152 @@
       document.getElementById('btn-go-trial').addEventListener('click', startScholarsTrial);
     });
 
+    // 수험표 모달 (로그인 상태 및 닉네임 표시)
     document.getElementById('btn-open-ticket').addEventListener('click', () => {
       const g = getGradeInfo(state.rawScore);
+      const displayNick = escapeHtml(state.nickname || (currentUser ? currentUser.displayName : '비회원 수험생'));
       openModal('🪪 2028학년도 수험표', `
-        <div class="rounded-2xl border-2 border-emerald-700/40 bg-[#f6f9f2] p-4 space-y-3 font-exam">
-          <div class="flex items-center justify-between border-b border-emerald-800/20 pb-2">
-            <div><div class="text-[10px] font-bold text-emerald-800">2028학년도 통합과학 영역</div><div class="text-base font-extrabold text-slate-900">수험번호 28-04192</div></div>
-            ${state.aiPass ? '<span class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-sans font-black">대치 키즈</span>' : ''}
+        <div class="space-y-3">
+          <div class="rounded-2xl border-2 border-emerald-700/40 bg-[#f6f9f2] p-4 space-y-3 font-exam">
+            <div class="flex items-center justify-between border-b border-emerald-800/20 pb-2">
+              <div>
+                <div class="text-[10px] font-bold text-emerald-800">2028학년도 통합과학 영역</div>
+                <div class="text-base font-extrabold text-slate-900">${displayNick}</div>
+              </div>
+              ${state.aiPass ? '<span class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-sans font-black">대치 키즈</span>' : ''}
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-sans">
+              <div class="bg-white rounded-xl p-2.5"><div class="text-[10px] text-slate-500">원점수</div><div class="text-base font-black">${state.rawScore}점</div></div>
+              <div class="bg-white rounded-xl p-2.5"><div class="text-[10px] text-slate-500">등급 (표점 배율)</div><div class="text-base font-black text-emerald-700">${g.label} (×${g.bonusRate})</div></div>
+            </div>
+            <div class="text-[10px] font-sans font-bold ${currentUser ? 'text-emerald-700' : 'text-slate-500'}">
+              ${currentUser ? '☁️ 구글 클라우드 자동 동기화 연결됨' : '⚠️ 게스트 모드 (구글 로그인 시 기기 연동 · 랭킹 등록)'}
+            </div>
           </div>
-          <div class="grid grid-cols-2 gap-2 text-xs font-sans">
-            <div class="bg-white rounded-xl p-2.5"><div class="text-[10px] text-slate-500">원점수</div><div class="text-base font-black">${state.rawScore}점</div></div>
-            <div class="bg-white rounded-xl p-2.5"><div class="text-[10px] text-slate-500">등급 (표점 배율)</div><div class="text-base font-black text-emerald-700">${g.label} (×${g.bonusRate})</div></div>
-          </div>
+          ${!currentUser ? '<button data-cr="true" id="btn-ticket-login" class="w-full py-2.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black cursor-pointer">🔐 구글 로그인으로 내 수험표 보호하기</button>' : ''}
         </div>
       `);
+      const loginBtn = document.getElementById('btn-ticket-login');
+      if (loginBtn) loginBtn.addEventListener('click', handleGoogleLogin);
     });
 
-    document.getElementById('btn-open-ranking').addEventListener('click', () => {
-      const list = [
-        { name: '의대간다28', score: 1120 },
-        { name: '뉴턴의사과', score: 945 },
-        { name: '나 (현재 수험생)', score: state.rawScore, me: true },
-        { name: '야자실전사', score: 260 }
-      ].sort((a, b) => b.score - a.score);
-      openModal('🏆 전체 원점수 랭킹', list.map((r, i) => `
-        <div class="flex items-center justify-between px-3 py-2.5 rounded-xl ${r.me ? 'bg-indigo-50 border border-indigo-300' : 'bg-slate-50'}">
-          <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-slate-900 text-amber-300 text-xs font-black flex items-center justify-center">${i + 1}</span><span class="text-xs font-extrabold">${r.name}</span></div>
-          <span class="text-xs font-black">${r.score}점 (${getGradeInfo(r.score).label})</span>
+    // 실시간 전체 원점수 랭킹 (Firebase Firestore TOP 30)
+    document.getElementById('btn-open-ranking').addEventListener('click', async () => {
+      openModal('🏆 실시간 전체 원점수 랭킹', `
+        <div class="py-8 text-center text-xs font-bold text-slate-400">☁️ 실시간 랭킹을 불러오는 중...</div>
+      `);
+
+      let rowsHtml = '';
+      const loginBanner = !currentUser ? `
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3 flex items-center justify-between gap-2 mb-2">
+          <div class="text-[11px] font-bold text-indigo-900 leading-snug">구글 로그인하면 내 원점수가<br/>실시간 랭킹에 자동 등록됩니다!</div>
+          <button data-cr="true" id="btn-rank-login" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-[11px] font-black shrink-0 cursor-pointer">로그인</button>
         </div>
-      `).join(''));
+      ` : '';
+
+      try {
+        if (!fbDb) throw new Error('Firebase 미연결');
+        const snap = await fbDb.collection('users').orderBy('rawScore', 'desc').limit(30).get();
+        const list = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          list.push({
+            uid: doc.id,
+            name: d.nickname || '수험생',
+            score: Number(d.rawScore) || 0,
+            aiPass: Boolean(d.aiPass),
+            me: currentUser && doc.id === currentUser.uid
+          });
+        });
+
+        if (list.length === 0) {
+          rowsHtml = `<div class="py-6 text-center text-xs text-slate-400">아직 등록된 수험생이 없습니다.<br/>구글 로그인으로 첫 1등이 되어보세요!</div>`;
+        } else {
+          rowsHtml = list.map((r, i) => `
+            <div class="flex items-center justify-between px-3 py-2.5 rounded-xl ${r.me ? 'bg-indigo-50 border-2 border-indigo-400' : 'bg-slate-50 border border-slate-100'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg ${i === 0 ? 'bg-amber-400 text-slate-950' : i === 1 ? 'bg-slate-300 text-slate-900' : i === 2 ? 'bg-amber-700 text-white' : 'bg-slate-900 text-amber-300'} text-xs font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(r.name)}${r.me ? ' (나)' : ''}</span>
+                ${r.aiPass ? '<span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[8px] font-black shrink-0">대치</span>' : ''}
+              </div>
+              <span class="text-xs font-black text-slate-800 shrink-0">${r.score}점 (${getGradeInfo(r.score).label})</span>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        rowsHtml = `
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 leading-relaxed">
+            실시간 랭킹을 불러오지 못했습니다. (오프라인이거나 Firestore 규칙 설정 중)<br/>
+            <span class="text-[10px] opacity-80">내 현재 점수: ${state.rawScore}점 (${getGradeInfo(state.rawScore).label})</span>
+          </div>
+        `;
+      }
+
+      document.getElementById('modal-content').innerHTML = `${loginBanner}<div class="space-y-1.5">${rowsHtml}</div>`;
+      const rlBtn = document.getElementById('btn-rank-login');
+      if (rlBtn) rlBtn.addEventListener('click', handleGoogleLogin);
     });
 
+    // 설정 & 구글 계정 관리 모달
     document.getElementById('btn-open-settings').addEventListener('click', () => {
-      openModal('⚙️ 메뉴 및 설정', `
+      const accountCard = currentUser ? `
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] font-black text-emerald-700">☁️ 구글 클라우드 로그인 중</div>
+              <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(currentUser.email || currentUser.displayName)}</div>
+            </div>
+            <button data-cr="true" id="btn-do-logout" class="px-2.5 py-1.5 rounded-xl bg-white border border-emerald-300 text-[11px] font-bold text-slate-700 shrink-0 cursor-pointer">로그아웃</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="input-nickname" type="text" maxlength="12" value="${escapeHtml(state.nickname || currentUser.displayName || '수험생')}" placeholder="랭킹 닉네임 (최대 12자)" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-xs font-bold outline-none" />
+            <button data-cr="true" id="btn-save-nick" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black shrink-0 cursor-pointer">닉네임 저장</button>
+          </div>
+          <button data-cr="true" id="btn-force-cloud-sync" class="w-full py-2 rounded-xl bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">🔄 지금 클라우드 즉시 저장</button>
+        </div>
+      ` : `
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-2">
+          <div class="text-xs font-black text-indigo-950">🔐 구글 간편 로그인 (무료 클라우드)</div>
+          <p class="text-[11px] text-indigo-800 leading-relaxed">로그인하면 폰과 노트북의 원점수·표점·스킨·복습노트가 자동 동기화되고 실시간 랭킹에 참여할 수 있습니다.</p>
+          <button data-cr="true" id="btn-do-login" class="w-full py-2.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black cursor-pointer">Google 계정으로 계속하기</button>
+        </div>
+      `;
+
+      openModal('⚙️ 계정 · 설정', `
         <div class="space-y-2.5">
+          ${accountCard}
           <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
             <div><div class="text-xs font-extrabold">터치 효과음 ('톡')</div><div class="text-[10px] text-slate-500">독서실에서는 끄고 사용하세요</div></div>
             <button data-cr="true" id="btn-snd-toggle" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${state.soundOn ? 'bg-indigo-600 text-white' : 'bg-slate-300 text-slate-700'}">${state.soundOn ? 'ON' : 'OFF'}</button>
           </div>
           <button data-cr="true" id="btn-qa-pyojeom" class="w-full py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold cursor-pointer">[테스트용] 표점 +200 · 원점수 +100 추가</button>
-          <button data-cr="true" id="btn-reset-all" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer">게임 진행 데이터 초기화</button>
+          <button data-cr="true" id="btn-reset-all" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer">로컬 진행 데이터 초기화</button>
         </div>
       `);
+
+      const loginBtn = document.getElementById('btn-do-login');
+      if (loginBtn) loginBtn.addEventListener('click', handleGoogleLogin);
+      const logoutBtn = document.getElementById('btn-do-logout');
+      if (logoutBtn) logoutBtn.addEventListener('click', handleGoogleLogout);
+      const saveNickBtn = document.getElementById('btn-save-nick');
+      if (saveNickBtn) {
+        saveNickBtn.addEventListener('click', () => {
+          const val = (document.getElementById('input-nickname').value || '').trim();
+          if (!val) { showToast('닉네임을 입력해 주세요.'); return; }
+          state.nickname = val;
+          saveState();
+          scheduleCloudSave(true);
+          showToast(`랭킹 닉네임이 '${val}'(으)로 저장되었습니다!`);
+        });
+      }
+      const syncBtn = document.getElementById('btn-force-cloud-sync');
+      if (syncBtn) {
+        syncBtn.addEventListener('click', () => {
+          scheduleCloudSave(true);
+          showToast('☁️ 클라우드에 즉시 저장했습니다!');
+        });
+      }
+
       document.getElementById('btn-snd-toggle').addEventListener('click', () => { state.soundOn = !state.soundOn; saveState(); closeModal(); showToast(state.soundOn ? '효과음 ON' : '효과음 OFF'); });
       document.getElementById('btn-qa-pyojeom').addEventListener('click', () => { state.pyojeom += 200; state.rawScore += 100; saveState(); updateAllUI(); closeModal(); showToast('테스트 재화 지급 완료!'); });
       document.getElementById('btn-reset-all').addEventListener('click', () => {
